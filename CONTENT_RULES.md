@@ -52,6 +52,7 @@ Inspiration: Megan Winter (meganwinter.com.au). Simple, direct, personal, warm.
 - **Testimonials** use the carousel (`src/components/Stories.astro`). A new one goes in `stories` in both `es.ts` and `en.ts`, and its photo path goes in the `photos` list in the same order.
 - **Photos:** real photos of Dianeris, her clients and spaces: natural light, outdoors, greenery, sage/cream/neutral tones. Until photos arrive, use `PhotoSlot` (the sage "Photo coming soon" frame), never stock people.
   - **Exception: AI illustrative photos on the program cards only** (`public/images/program-*.webp`, approved 2026-11-16). They show a type of person, never a named client. Never use them next to a testimonial, in a story, or as a photo of Dianeris. Replace them with real photos when they arrive.
+- **No layout shift (CLS 0).** Nothing may move once it is on screen. Fonts load only through the Astro Fonts API (`fonts` in `astro.config.mjs` + `<Font>` in `Base.astro`): self-hosted, latin subset, preloaded, with metric-matched fallbacks. Never `@import` font CSS. Images and embeds always carry `width`/`height` (or `aspect-ratio`); messages that appear later (form status) take space below what is already there, never above it.
 - **Accessibility:** text contrast 4.5:1 minimum, visible focus rings, alt text on every meaningful image, 44px minimum tap targets, layout works at 360px wide with no horizontal scroll.
 
 ## 4. Where things live

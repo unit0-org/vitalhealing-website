@@ -1,10 +1,5 @@
 /* Vital Healing design tokens — from the "Vital Healing" design system (claude.ai artifact).
    Use the tokens; never hard-code a hex value in a component. */
-@import '@fontsource/libre-baskerville/400.css';
-@import '@fontsource/libre-baskerville/400-italic.css';
-@import '@fontsource/lato/400.css';
-@import '@fontsource/lato/700.css';
-@import '@fontsource/allura/400.css';
 
 :root {
   /* Colour */
@@ -28,9 +23,7 @@
   --line: var(--sage);
 
   /* Type */
-  --font-display: 'Libre Baskerville', 'Baskerville Display PT', Baskerville, Georgia, serif;
-  --font-sans: Lato, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
-  --font-script: Allura, 'Brush Script MT', cursive;
+  /* --font-display, --font-sans, --font-script come from the Astro Fonts API (astro.config.mjs, <Font> in Base.astro). */
 
   /* Spacing */
   --space-1: 8px;
