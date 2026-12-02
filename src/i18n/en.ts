@@ -189,6 +189,18 @@ const en: Dict = {
       mailtoBody: 'Hi Dianeris, I would like to save my spot in the free masterclass.',
       fallbackNote: 'Your email app will open with the message ready to send.',
       sending: 'Sending…',
+      smsConsent: 'Text me reminders and updates from Vital Healing. Msg & data rates may apply. Reply STOP to opt out, HELP for help.',
+      smsTerms: 'Terms',
+      smsPrivacy: 'Privacy',
+      whatsappConsent: 'Message me on WhatsApp with reminders and updates from Vital Healing. Reply STOP to opt out.',
+      success: 'You’re in. Your spot is saved. Check your email for the link.',
+      errors: {
+        missing_fields: 'Please fill in every field.',
+        invalid_email: 'Please check your email. It looks like it has a typo.',
+        undeliverable_email: 'We can’t send email to that address. Please try another one.',
+        rate_limited: 'Too many tries. Please wait a minute and try again.',
+        generic: 'Something went wrong. Please try again or email me at {email}.',
+      },
     },
     problem: {
       title: 'Sound familiar?',
@@ -536,7 +548,7 @@ const en: Dict = {
       },
       {
         h: 'What we collect',
-        p: 'Only the data you give us: for example, your name, email and phone number when you register for the masterclass or book a call. Your language preference is stored in your browser so we remember your choice.',
+        p: 'Only the data you give us: for example, your name, email and phone number when you register for the masterclass or book a call. If you tick the box when you register, we also use your phone to send you reminders by text message or WhatsApp. Your language preference is stored in your browser so we remember your choice.',
       },
       {
         h: 'How we use it',

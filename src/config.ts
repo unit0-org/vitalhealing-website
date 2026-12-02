@@ -25,7 +25,10 @@ export const masterclass = {
   // ISO date-time with offset, e.g. '2027-01-21T18:00:00-08:00'. null shows "date coming soon".
   date: '2026-12-17T17:00:00-07:00' as string | null,
   timeZoneLabel: 'PT (Vancouver)',
-  // Where the registration form POSTs (email platform / CRM endpoint).
+  // Execution Lab CRM registration endpoint (JSON POST). CORS allows site.url only.
   // Empty = the form opens a pre-filled email to Dianeris instead, so no sign-up is lost.
-  formAction: '',
+  formAction: 'https://vitalhealing.theexecutionlab.ca/api/events/masterclass/register',
+  // SMS consent links required next to the texting opt-in (hosted by the CRM).
+  smsTermsUrl: 'https://vitalhealing.theexecutionlab.ca/texting/terms',
+  smsPrivacyUrl: 'https://vitalhealing.theexecutionlab.ca/texting/privacy',
 };

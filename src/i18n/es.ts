@@ -188,6 +188,18 @@ const es = {
       mailtoBody: 'Hola Dianeris, quiero reservar mi lugar en la masterclass gratuita.',
       fallbackNote: 'Se abrirá tu correo con el mensaje listo para enviar.',
       sending: 'Enviando…',
+      smsConsent: 'Envíame recordatorios y novedades de Vital Healing por mensaje de texto. Pueden aplicarse cargos por mensajes y datos. Responde STOP para darte de baja o HELP para ayuda.',
+      smsTerms: 'Términos',
+      smsPrivacy: 'Privacidad',
+      whatsappConsent: 'Envíame recordatorios y novedades de Vital Healing por WhatsApp. Responde STOP para darte de baja.',
+      success: '¡Listo! Tu lugar está reservado. Revisa tu correo: ahí te llega el enlace.',
+      errors: {
+        missing_fields: 'Completa todos los campos, por favor.',
+        invalid_email: 'Revisa tu correo electrónico. Parece que tiene un error.',
+        undeliverable_email: 'No podemos enviar correos a esa dirección. Prueba con otra.',
+        rate_limited: 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.',
+        generic: 'Algo falló. Inténtalo de nuevo o escríbeme a {email}.',
+      },
     },
     problem: {
       title: '¿Te suena?',
@@ -535,7 +547,7 @@ const es = {
       },
       {
         h: 'Qué datos recogemos',
-        p: 'Solo los datos que tú nos das: por ejemplo, tu nombre, correo y teléfono cuando te registras en la masterclass o agendas una llamada. Tu preferencia de idioma se guarda en tu navegador para recordar tu elección.',
+        p: 'Solo los datos que tú nos das: por ejemplo, tu nombre, correo y teléfono cuando te registras en la masterclass o agendas una llamada. Si lo marcas al registrarte, también usamos tu teléfono para enviarte recordatorios por mensaje de texto o WhatsApp. Tu preferencia de idioma se guarda en tu navegador para recordar tu elección.',
       },
       {
         h: 'Para qué los usamos',
