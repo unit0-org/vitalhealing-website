@@ -39,7 +39,7 @@ const words = {
     data-lang={lang}
     data-words={JSON.stringify(words)}
   >
-    <span class="eyebrow">{o.eyebrow}</span>
+    <span class="eyebrow"><span class="gift" aria-hidden="true">🎁</span>{o.eyebrow}</span>
     <h2 id="vh-offer-title" data-title></h2>
     <p class="price">
       <s class="was"><span class="visually-hidden">{o.regularLabel} </span><span data-usual></span></s>
@@ -115,12 +115,16 @@ const words = {
   const confirmed = document.getElementById('vh-confirmed') as HTMLDialogElement | null;
   const dialog = document.getElementById('vh-offer') as HTMLDialogElement | null;
   let offerKey = '';
+  // The offer is fetched while "confirmed" is up, so it opens the moment that one closes. Fetching starts the
+  // CRM's clock a few seconds early; the timer shows the real time left, so nothing on screen is off.
+  let pending: Promise<any> | null = null;
 
   confirmed?.querySelector('[data-next]')?.addEventListener('click', () => confirmed.close());
   // Closing "confirmed" (button or Esc) leads to the offer, when the CRM gave this sign-up one.
-  confirmed?.addEventListener('close', () => { if (offerKey) openOffer(); });
+  confirmed?.addEventListener('close', () => { if (pending) openOffer(); });
   document.addEventListener('vh:registered', (e) => {
     offerKey = (e as CustomEvent<{ offerKey?: string }>).detail?.offerKey || '';
+    pending = offerKey && dialog ? post('', {}).catch(() => null) : null;
     confirmed?.showModal();
   });
 
@@ -184,8 +188,9 @@ const words = {
   }
 
   async function openOffer() {
-    if (!dialog) return;
-    const reply = await post('', {}).catch(() => null);
+    if (!dialog || !pending) return;
+    const reply = await pending;
+    pending = null;
     offer = reply?.ok ? reply.offer : null;
     // No offer for this person, or one whose time is already up: never shown (only someone who watched
     // the clock reach zero sees "ended").
@@ -340,6 +345,7 @@ const words = {
   .modal::backdrop { background: color-mix(in srgb, var(--forest) 75%, transparent); }
   /* The dialog sits inside the forest hero: reset the on-forest colours. */
   .modal .eyebrow { color: var(--leaf-deep); }
+  .modal .gift { margin-right: 0.5em; letter-spacing: 0; }
   .modal h2 { font-size: clamp(26px, 6vw, 32px); line-height: 1.2; color: var(--forest); }
   .modal h3 { font-size: 20px; line-height: 1.3; color: var(--forest); margin: 0 0 var(--space-1); }
   .slots :global(h4) { font-size: 15px; font-weight: 700; color: var(--forest); margin: var(--space-2) 0 var(--space-1); text-align: left; }
