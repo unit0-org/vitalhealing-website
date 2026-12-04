@@ -310,6 +310,7 @@ const es = {
       title: 'Dianeris Posada',
       text: 'Soy coach de salud certificada por el Institute for Integrative Nutrition y fundadora de Vital Healing. Uso el análisis de minerales en cabello (HTMA) para darle a cada mujer un lenguaje claro sobre lo que su cuerpo lleva años intentando decirle. Con mi programa Reseteo Hormonal de 8 semanas ya he acompañado a mujeres que hoy duermen mejor, tienen más energía y se sienten ellas mismas otra vez.',
       cta: 'Conoce mi historia',
+      photoAlt: 'Dianeris Posada explicando durante una sesión',
     },
     storiesTitle: 'Mujeres que ya lo vivieron.',
     faq: {
@@ -460,6 +461,7 @@ const es = {
   menopause: {
     hero: {
       eyebrow: 'Reseteo Hormonal · Programa de 8 semanas',
+      photoAlt: 'Dianeris Posada sonriendo, de brazos cruzados',
       titleStart: 'La menopausia',
       titleMark: 'no tiene que',
       titleEnd: ' sentirse así.',

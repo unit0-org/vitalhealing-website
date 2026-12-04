@@ -308,6 +308,7 @@ const en: Dict = {
       title: 'Dianeris Posada',
       text: 'I’m a certified health coach from the Institute for Integrative Nutrition and the founder of Vital Healing. I use hair tissue mineral analysis (HTMA) to give each woman clear language for what her body has been trying to tell her for years. My 8-week Hormone Reset program has already helped women who now sleep better, have more energy and feel like themselves again.',
       cta: 'Read my story',
+      photoAlt: 'Dianeris Posada explaining during a session',
     },
     storiesTitle: 'Women who have been there.',
     faq: {
@@ -458,6 +459,7 @@ const en: Dict = {
   menopause: {
     hero: {
       eyebrow: 'Hormone Reset · 8-week program',
+      photoAlt: 'Dianeris Posada smiling, arms crossed',
       titleStart: 'Menopause',
       titleMark: 'doesn’t have to',
       titleEnd: ' feel like this.',
