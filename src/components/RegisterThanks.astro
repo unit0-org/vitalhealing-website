@@ -100,7 +100,7 @@ const words = {
   interface Offer {
     kind: Kind; title: string; usualCents: number; offerCents: number; percentOff: number;
     currency: string; endsAt: string; state: 'live' | 'ended';
-    cohorts?: { id: string; label: string; startsAt: string }[];
+    cohorts?: { id: string; label: string; startsAt: string }[]; // startsAt: YYYY-MM-DD
   }
   interface Words {
     off: string; regularLabel: string; priceLabel: string; cta: Record<Kind, string>;
@@ -252,13 +252,20 @@ const words = {
     show('times');
   }
 
+  // A cohort starts on a calendar day (YYYY-MM-DD): read it as that day, never as UTC midnight,
+  // which shows the day before anywhere west of Greenwich.
+  const calendarDay = (iso: string) => {
+    const [y, mo, d] = iso.slice(0, 10).split('-').map(Number);
+    return new Date(y, mo - 1, d);
+  };
+
   function showCohorts() {
     const cohorts = offer!.cohorts || [];
     if (cohorts.length === 1) return pay({ cohortId: cohorts[0].id });
     const list = $('[data-cohorts]');
     const date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' });
     list.replaceChildren(...cohorts.map((ch) =>
-      button(ch.label, () => pay({ cohortId: ch.id }), ch.startsAt ? date.format(new Date(ch.startsAt)) : undefined)));
+      button(ch.label, () => pay({ cohortId: ch.id }), ch.startsAt ? date.format(calendarDay(ch.startsAt)) : undefined)));
     show('cohorts');
   }
 
