@@ -22,22 +22,21 @@ export const programs = {
 };
 
 export const masterclass = {
-  // ISO date-time with offset, e.g. '2027-01-21T18:00:00-08:00'. null shows "date coming soon".
-  date: null as string | null,
-  timeZoneLabel: 'PT (Vancouver)',
-  // Where the registration form POSTs (email platform / CRM endpoint).
+  // The date comes from the CRM's public series feed: the next event of the series below.
+  // Read at build time and again in the visitor's browser, so a change in the CRM shows without a rebuild.
+  seriesFeed: 'https://vitalhealing.theexecutionlab.ca/api/events-series',
+  seriesSlug: 'masterclass',
+  // Used only when the feed can't be read at build time. ISO with offset; null shows "date coming soon".
+  fallbackDate: '2026-12-17T17:00:00-07:00' as string | null,
+  fallbackTimeZone: 'America/Vancouver',
+  // Execution Lab CRM registration endpoint (JSON POST). CORS allows site.url only.
   // Empty = the form opens a pre-filled email to Dianeris instead, so no sign-up is lost.
-  formAction: '',
-  // Offer shown right after someone registers: a 1:1 session with Dianeris at a special price, for a limited time.
-  offer: {
-    enabled: true,
-    // Usual price, shown struck through next to the reward price. Empty = show only the reward price.
-    regularPrice: '$135',
-    price: '$99',
-    // How long the offer stays open once it's shown. The countdown is real: when it ends, the offer is gone
-    // (the deadline is saved in the browser, so reloading the page doesn't restart it).
-    minutes: 10,
-    // Checkout / booking link for the $99 session. Empty = the button opens a pre-filled email to Dianeris.
-    bookingUrl: '',
-  },
+  formAction: 'https://vitalhealing.theexecutionlab.ca/api/events/masterclass/register',
+  // SMS consent links required next to the texting opt-in (hosted by the CRM).
+  smsTermsUrl: 'https://vitalhealing.theexecutionlab.ca/texting/terms',
+  smsPrivacyUrl: 'https://vitalhealing.theexecutionlab.ca/texting/privacy',
+  // The offer shown right after a sign-up (a product at a time-limited discount) is set up in the CRM,
+  // on the series' page: product, discount and minutes. The CRM keeps the clock and takes the payment.
+  // Empty = no offer step; the sign-up only shows "you're confirmed".
+  offerApi: 'https://vitalhealing.theexecutionlab.ca/api/events/masterclass/offer',
 };

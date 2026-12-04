@@ -4,27 +4,48 @@ import Stories from '../components/Stories.astro';
 import RegisterForm from '../components/RegisterForm.astro';
 import { t, path, type Lang } from '../i18n';
 import { masterclass } from '../config';
+import { fetchNextEvent, formatWhen, formatEventTime, type NextEvent } from '../lib/masterclassDate';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const d = t(lang);
 const m = d.masterclass;
-const date = masterclass.date
-  ? new Intl.DateTimeFormat(lang === 'es' ? 'es' : 'en-CA', {
-      weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit',
-      timeZone: 'America/Vancouver',
-    }).format(new Date(masterclass.date)) + ` ${masterclass.timeZoneLabel}`
+// Build time: the CRM's next date, else the fallback in config. The browser re-reads it (script below).
+const fallback: NextEvent | null = masterclass.fallbackDate
+  ? { start: masterclass.fallbackDate, timezone: masterclass.fallbackTimeZone }
   : null;
+const fetched = await fetchNextEvent(masterclass.seriesFeed, masterclass.seriesSlug);
+const next = fetched === undefined ? fallback : fetched;
+// Until the browser knows the visitor's zone, both lines read on the event's clock.
+const when = next ? formatWhen(next.start, next.timezone, lang, m.hero) : null;
+const eventLine = next ? formatEventTime(next, m.hero) : null;
 ---
 <Base lang={lang} route="masterclass" title={d.meta.masterclass.title} description={d.meta.masterclass.description}>
   <!-- Hero + form -->
   <section class="hero section--forest">
     <div class="container hero-grid">
       <div>
-        <span class="eyebrow">{m.hero.eyebrow}</span>
+        <span class="eyebrow eyebrow--leaf">{m.hero.eyebrow}</span>
         <h1>{m.hero.title}</h1>
         <p class="lede">{m.hero.sub}</p>
         <dl class="facts">
-          <div><dt>{m.hero.dateLabel}</dt><dd>{date ?? m.hero.dateTBA}</dd></div>
+          <div>
+            <dt>{m.hero.dateLabel}</dt>
+            <dd
+              class="when"
+              data-masterclass-when
+              data-lang={lang}
+              data-feed={masterclass.seriesFeed}
+              data-slug={masterclass.seriesSlug}
+              data-start={next?.start}
+              data-tz={next?.timezone}
+              data-date-at={m.hero.dateAt}
+              data-event-time={m.hero.eventTime}
+              data-tba={m.hero.dateTBA}
+            >
+              <span class="when-local">{when ?? m.hero.dateTBA}</span>
+              <span class="when-event" hidden={!next}>{eventLine}</span>
+            </dd>
+          </div>
           <div><dt>{m.hero.formatLabel}</dt><dd>{m.hero.format}</dd></div>
         </dl>
       </div>
@@ -39,7 +60,22 @@ const date = masterclass.date
       <ul class="checks">
         {m.problem.items.map((i) => <li>{i}</li>)}
       </ul>
-      <p class="close">{m.problem.close}</p>
+      <p class="close">{m.problem.closeStart} <mark class="mark">{m.problem.closeMark}</mark>{m.problem.closeEnd}</p>
+    </div>
+  </section>
+
+  <!-- What perimenopause is: many women don't recognise the word or know it can start at 35 -->
+  <section class="section section--sage">
+    <div class="container">
+      <div class="peri-head">
+        <h2>{m.peri.titleStart} <mark class="mark">{m.peri.titleMark}</mark>{m.peri.titleEnd}</h2>
+        <p class="lede">{m.peri.sub}</p>
+      </div>
+      <div class="peri">
+        <article class="card"><h3>{m.peri.what.title}</h3><p>{m.peri.what.text}</p></article>
+        <article class="card"><h3>{m.peri.why.title}</h3><p>{m.peri.why.text}</p></article>
+      </div>
+      <p class="peri-close">{m.peri.close}</p>
     </div>
   </section>
 
@@ -53,7 +89,7 @@ const date = masterclass.date
           <li class="card">
             <span class="num" aria-hidden="true">{String(n + 1).padStart(2, '0')}</span>
             <h3>{i.title}</h3>
-            <p>{i.text}</p>
+            <p>{i.textStart}<strong>{i.textBold}</strong>{i.textEnd}</p>
           </li>
         ))}
       </ol>
@@ -124,8 +160,10 @@ const date = masterclass.date
   .hero .lede { color: var(--on-forest); font-size: clamp(17px, 2.5vh, 21px); line-height: 1.5; margin-bottom: 0; max-width: 34em; }
   .facts { margin: clamp(16px, 3vh, 32px) 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
   .facts div { border-left: 0; padding-top: var(--space-2); border-top: 2px solid rgba(255, 255, 255, 0.25); }
-  .facts dt { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sage); }
+  .facts dt { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--leaf); }
   .facts dd { margin: 4px 0 0; font-size: 18px; color: var(--white); }
+  .when-local { display: block; line-height: 1.5; }
+  .when-event { display: block; margin-top: 4px; font-size: 15px; line-height: 1.4; color: rgba(255, 255, 255, 0.8); }
 
   .checks, .leaves { list-style: none; padding: 0; margin: var(--space-3) 0; display: grid; gap: var(--space-2); }
   .checks li, .leaves li { position: relative; padding-left: 40px; font-size: 19px; line-height: 29px; color: var(--forest); }
@@ -133,11 +171,17 @@ const date = masterclass.date
   .checks li::after { content: ''; position: absolute; left: 8px; top: 9px; width: 6px; height: 10px; border: solid var(--forest); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .leaves li::before { content: ''; position: absolute; left: 2px; top: 4px; width: 22px; height: 22px; background: var(--leaf); border-radius: 0 100% 0 100%; }
   .close { font-family: var(--font-display); font-size: 24px; line-height: 34px; color: var(--forest); margin-top: var(--space-3); }
+  .peri-head { text-align: center; max-width: 760px; margin: 0 auto; }
+  .peri-head .lede { margin: 0; }
+  .peri { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin: var(--space-4) auto 0; max-width: 960px; }
+  .peri p { margin: 0; }
+  .peri-close { margin: var(--space-4) 0 0; text-align: center; font-family: var(--font-display); font-size: clamp(20px, 2.4vw, 24px); color: var(--forest); }
 
   .learn-title { max-width: 22ch; }
   .learn { list-style: none; padding: 0; margin: var(--space-4) 0 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
   .num { display: block; font-family: var(--font-display); font-size: 40px; line-height: 1; color: var(--leaf); margin-bottom: var(--space-2); }
   .learn p { margin: 0; }
+  .learn strong { font-weight: 700; color: var(--forest); }
 
   .host { display: grid; grid-template-columns: 340px 1fr; gap: clamp(32px, 6vw, 80px); align-items: center; }
   .host img { aspect-ratio: 4 / 5; object-fit: cover; object-position: center 20%; width: 100%; }
@@ -155,12 +199,44 @@ const date = masterclass.date
 
   .center { text-align: center; }
   .center .lede { color: var(--on-forest); }
+  .center .btn { margin-top: 24px; }
 
   @media (max-width: 900px) {
     .hero { min-height: 0; }
     .facts { grid-template-columns: 1fr; gap: var(--space-2); }
     .hero-grid, .host { grid-template-columns: 1fr; }
-    .learn { grid-template-columns: 1fr; }
+    .learn, .peri { grid-template-columns: 1fr; }
     .host img { max-width: 320px; }
   }
 </style>
+
+<script>
+  import { fetchNextEvent, formatWhen, formatEventTime, visitorTimeZone, type NextEvent } from '../lib/masterclassDate';
+
+  // Shows the masterclass date in the visitor's own time zone, with the event's zone underneath,
+  // after re-reading the date from the CRM so a change there shows without a rebuild.
+  const el = document.querySelector<HTMLElement>('[data-masterclass-when]');
+  if (el) {
+    const { lang = 'es', feed = '', slug = '', dateAt = '', eventTime = '', tba = '' } = el.dataset;
+    const copy = { dateAt, eventTime };
+    const local = el.querySelector<HTMLElement>('.when-local')!;
+    const event = el.querySelector<HTMLElement>('.when-event')!;
+
+    const show = (next: NextEvent | null) => {
+      if (!next) {
+        local.textContent = tba;
+        event.hidden = true;
+        return;
+      }
+      local.textContent = formatWhen(next.start, visitorTimeZone(), lang, copy);
+      event.textContent = formatEventTime(next, copy);
+      event.hidden = false;
+    };
+
+    const built = el.dataset.start && el.dataset.tz ? { start: el.dataset.start, timezone: el.dataset.tz } : null;
+    show(built);
+    fetchNextEvent(feed, slug).then((next) => {
+      if (next !== undefined) show(next);
+    });
+  }
+</script>

@@ -6,17 +6,20 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const f = t(lang).masterclass.form;
 const connected = Boolean(masterclass.formAction);
+const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.email) };
 ---
 <form
   class="register"
   id="register"
   method="post"
-  action={connected ? masterclass.formAction : undefined}
   data-connected={connected ? 'true' : 'false'}
+  data-endpoint={connected ? masterclass.formAction : undefined}
   data-email={site.email}
   data-subject={f.mailtoSubject}
   data-body={f.mailtoBody}
   data-sending={f.sending}
+  data-success={f.success}
+  data-errors={JSON.stringify(errors)}
 >
   <h2 class="title">{f.title}</h2>
   <input type="hidden" name="language" value={lang} />
@@ -39,45 +42,93 @@ const connected = Boolean(masterclass.formAction);
     <span>{f.phone}</span>
     <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required />
   </label>
+  {connected && (
+    <>
+      <div class="check">
+        <input id="sms_consent" name="sms_consent" type="checkbox" value="1" />
+        <label for="sms_consent" class="check__text">
+          <span data-wording="sms_consent_wording">{f.smsConsent}</span>
+        </label>
+        <span class="check__links">
+          <a href={masterclass.smsTermsUrl} target="_blank" rel="noopener">{f.smsTerms}</a> · <a href={masterclass.smsPrivacyUrl} target="_blank" rel="noopener">{f.smsPrivacy}</a>
+        </span>
+      </div>
+      <div class="check">
+        <input id="whatsapp_consent" name="whatsapp_consent" type="checkbox" value="1" />
+        <label for="whatsapp_consent" class="check__text">
+          <span data-wording="whatsapp_consent_wording">{f.whatsappConsent}</span>
+        </label>
+      </div>
+    </>
+  )}
+  <!-- Honeypot: hidden from people, bots fill it in. -->
+  <input class="hp" name="company" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
   <button class="btn btn--marked" type="submit">{f.submit}</button>
-  <p class="error" role="alert" hidden>{f.error}</p>
+  <p class="status" role="status" aria-live="polite" hidden></p>
   <p class="fine">
-    {f.consent} <a href={path('privacy', lang)}>{f.privacy}</a>.
+    <span data-wording="consent_wording">{f.consent}</span> <a href={path('privacy', lang)}>{f.privacy}</a>.
     {!connected && <><br />{f.fallbackNote}</>}
   </p>
 </form>
 
-<RegisterThanks lang={lang} fallback={!connected} />
+<RegisterThanks lang={lang} />
 
 <script>
-  // On submit: send the sign-up, then RegisterThanks shows "you're confirmed" and the offer.
-  // No form endpoint configured yet: open a pre-filled email to Dianeris so no sign-up is lost.
+  const openMailto = (form: HTMLFormElement) => {
+    const data = new FormData(form);
+    const body = `${form.dataset.body}\n\n${data.get('first_name')} ${data.get('last_name')}\n${data.get('email')}\n${data.get('phone')}`;
+    location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(form.dataset.subject!)}&body=${encodeURIComponent(body)}`;
+  };
+
   document.querySelectorAll<HTMLFormElement>('form.register').forEach((form) => {
     const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-    const error = form.querySelector<HTMLElement>('.error')!;
-    const label = button.textContent;
+    const status = form.querySelector<HTMLParagraphElement>('.status')!;
+    const errors: Record<string, string> = JSON.parse(form.dataset.errors || '{}');
+    const show = (msg: string, ok = false) => {
+      status.textContent = msg;
+      status.dataset.ok = ok ? 'true' : 'false';
+      status.hidden = false;
+    };
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      error.hidden = true;
-      const data = new FormData(form);
+      // No endpoint configured: open a pre-filled email to Dianeris so no sign-up is lost.
+      if (form.dataset.connected !== 'true') return openMailto(form);
 
-      if (form.dataset.connected === 'false') {
-        const body = `${form.dataset.body}\n\n${data.get('first_name')} ${data.get('last_name')}\n${data.get('email')}\n${data.get('phone')}`;
-        location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(form.dataset.subject!)}&body=${encodeURIComponent(body)}`;
-        document.dispatchEvent(new CustomEvent('vh:registered'));
-        return;
-      }
+      const wording: Record<string, string> = {};
+      form.querySelectorAll<HTMLElement>('[data-wording]').forEach((el) => {
+        wording[el.dataset.wording!] = el.textContent!.trim();
+      });
+      const body = {
+        // UTM and other campaign params from the URL; form fields win on conflict.
+        ...Object.fromEntries(new URLSearchParams(location.search)),
+        ...Object.fromEntries(new FormData(form)),
+        source_url: location.href,
+        ...wording,
+      };
 
+      const label = button.textContent;
       button.disabled = true;
       button.textContent = form.dataset.sending!;
+      status.hidden = true;
       try {
-        // no-cors works with any form backend; the reply can't be read, so only a network failure is caught.
-        await fetch(form.action, { method: 'POST', body: data, mode: 'no-cors' });
-        form.reset();
-        document.dispatchEvent(new CustomEvent('vh:registered'));
+        const res = await fetch(form.dataset.endpoint!, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const reply = await res.json().catch(() => ({}));
+        if (reply.ok) {
+          const firstName = String(new FormData(form).get('first_name') || '').trim();
+          form.reset();
+          show(form.dataset.success!, true);
+          // RegisterThanks shows "you're confirmed", then the CRM's offer when the reply carries a key.
+          document.dispatchEvent(new CustomEvent('vh:registered', { detail: { offerKey: reply.offerKey, firstName } }));
+        } else {
+          show(errors[reply.error] || errors.generic);
+        }
       } catch {
-        error.hidden = false;
+        show(errors.generic);
       } finally {
         button.disabled = false;
         button.textContent = label;
@@ -94,8 +145,15 @@ const connected = Boolean(masterclass.formAction);
   label { display: grid; gap: 6px; font-size: 15px; font-weight: 700; color: var(--forest); }
   input { font: 400 17px/1.4 var(--font-sans); color: var(--forest); padding: 10px 14px; min-height: 46px; border: 2px solid var(--slate); border-radius: var(--radius-sm); background: var(--white); width: 100%; }
   input:focus-visible { outline: 3px solid var(--leaf); outline-offset: 1px; border-color: var(--forest); }
+  .check { display: grid; grid-template-columns: 24px 1fr; column-gap: 12px; row-gap: 2px; align-items: start; }
+  .check input { width: 24px; height: 24px; min-height: 0; padding: 0; margin: 2px 0 0; accent-color: var(--forest); }
+  .check__text { display: block; font-size: 14px; line-height: 20px; font-weight: 400; color: var(--slate); cursor: pointer; }
+  .check__links { grid-column: 2; font-size: 13px; line-height: 19px; }
+  .check__links a { color: var(--leaf-deep); }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .btn { width: 100%; margin: 6px 0 var(--space-1); }
   .btn:disabled { opacity: 0.7; cursor: progress; }
-  .error { margin: 0; font-size: 15px; font-weight: 700; color: var(--forest); }
+  .status { margin: 0; padding: 12px 14px; border-radius: var(--radius-sm); font-size: 15px; line-height: 22px; background: var(--cream); color: var(--forest); border-left: 3px solid var(--slate); }
+  .status[data-ok='true'] { background: var(--sage); border-left-color: var(--leaf-deep); }
   .fine { font-size: 13px; line-height: 19px; margin: 0; }
 </style>

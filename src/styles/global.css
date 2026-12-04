@@ -1,10 +1,5 @@
 /* Vital Healing design tokens — from the "Vital Healing" design system (claude.ai artifact).
    Use the tokens; never hard-code a hex value in a component. */
-@import '@fontsource/libre-baskerville/400.css';
-@import '@fontsource/libre-baskerville/400-italic.css';
-@import '@fontsource/lato/400.css';
-@import '@fontsource/lato/700.css';
-@import '@fontsource/allura/400.css';
 
 :root {
   /* Colour */
@@ -28,9 +23,7 @@
   --line: var(--sage);
 
   /* Type */
-  --font-display: 'Libre Baskerville', 'Baskerville Display PT', Baskerville, Georgia, serif;
-  --font-sans: Lato, 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
-  --font-script: Allura, 'Brush Script MT', cursive;
+  /* --font-display, --font-sans, --font-script come from the Astro Fonts API (astro.config.mjs, <Font> in Base.astro). */
 
   /* Spacing */
   --space-1: 8px;
@@ -86,6 +79,7 @@ p { margin: 0 0 var(--space-2); text-wrap: pretty; }
 .section--forest { background: var(--forest); color: var(--on-forest); }
 .section--forest h1, .section--forest h2, .section--forest h3 { color: var(--on-forest); }
 .section--forest .eyebrow { color: var(--sage); }
+.section--forest .eyebrow--leaf { color: var(--leaf); }
 
 .eyebrow {
   display: block;
@@ -101,6 +95,7 @@ p { margin: 0 0 var(--space-2); text-wrap: pretty; }
 .lede { font-size: 21px; line-height: 32px; }
 .accent { font-family: var(--font-script); font-weight: 400; color: var(--leaf-deep); font-size: 1.35em; line-height: 0.8; }
 .section--forest .accent { color: var(--leaf); }
+.accent--leaf { color: var(--leaf); }
 
 /* Buttons: forest with white text. Orange is only the marker (see .btn--marked). */
 .btn {
