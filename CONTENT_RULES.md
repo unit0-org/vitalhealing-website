@@ -60,7 +60,8 @@ Inspiration: Megan Winter (meganwinter.com.au). Simple, direct, personal, warm.
 | What | Where |
 |---|---|
 | Email, booking link, social links, credential URL | `src/config.ts` → `site` |
-| Masterclass date and form endpoint | `src/config.ts` → `masterclass` |
+| Masterclass date | The CRM: the next event of the `masterclass` series, read from its public feed (`src/config.ts` → `masterclass.seriesFeed`). Change the date in the CRM, not here. |
+| Masterclass form endpoint, fallback date | `src/config.ts` → `masterclass` |
 | All copy | `src/i18n/es.ts`, `src/i18n/en.ts` |
 | Routes / slugs | `src/i18n/routes.ts` |
 | Tokens and shared styles | `src/styles/global.css` |

@@ -22,9 +22,13 @@ export const programs = {
 };
 
 export const masterclass = {
-  // ISO date-time with offset, e.g. '2027-01-21T18:00:00-08:00'. null shows "date coming soon".
-  date: '2026-12-17T17:00:00-07:00' as string | null,
-  timeZoneLabel: 'PT (Vancouver)',
+  // The date comes from the CRM's public series feed: the next event of the series below.
+  // Read at build time and again in the visitor's browser, so a change in the CRM shows without a rebuild.
+  seriesFeed: 'https://vitalhealing.theexecutionlab.ca/api/events-series',
+  seriesSlug: 'masterclass',
+  // Used only when the feed can't be read at build time. ISO with offset; null shows "date coming soon".
+  fallbackDate: '2026-12-17T17:00:00-07:00' as string | null,
+  fallbackTimeZone: 'America/Vancouver',
   // Execution Lab CRM registration endpoint (JSON POST). CORS allows site.url only.
   // Empty = the form opens a pre-filled email to Dianeris instead, so no sign-up is lost.
   formAction: 'https://vitalhealing.theexecutionlab.ca/api/events/masterclass/register',
