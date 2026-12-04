@@ -203,6 +203,40 @@ const es = {
         generic: 'Algo falló. Inténtalo de nuevo o escríbeme a {email}.',
       },
     },
+    confirmed: {
+      title: 'Tu lugar está confirmado.',
+      text: 'Revisa tu correo: ahí te llegan el enlace y los detalles de la masterclass.',
+      cta: 'Continuar',
+    },
+    // The offer after a sign-up. Product, discount and minutes are set up in the CRM (series page).
+    offer: {
+      eyebrow: 'Tu premio por tomar acción',
+      // {percent} is the discount set in the CRM.
+      off: '{percent}% menos',
+      text: 'Solo para quienes acaban de registrarse. El precio especial dura lo que marca el reloj.',
+      // Read by screen readers only, before the struck-through and the reward price.
+      regularLabel: 'Precio normal:',
+      priceLabel: 'tu precio:',
+      timerLabel: 'La oferta termina en',
+      cta: { package: 'Reservar mi sesión', program: 'Reservar mi lugar', course: 'Quiero el curso' },
+      skip: 'No, gracias',
+      pickTime: 'Elige el día y la hora',
+      // {zone} is the visitor's time zone, e.g. "America/Mexico_City".
+      zoneNote: 'Horarios en tu zona horaria ({zone}).',
+      noTimes: 'No hay horarios libres en estas semanas. Escríbele a Dianeris a {email}.',
+      pickCohort: 'Elige tu grupo',
+      continue: 'Continuar',
+      back: 'Volver',
+      loading: 'Cargando…',
+      done: 'Listo. Te llega un correo con la confirmación.',
+      expired: 'Esta oferta ya terminó. Nos vemos en la masterclass.',
+      close: 'Cerrar',
+      errors: {
+        slot_taken: 'Ese horario se acaba de ocupar. Elige otro.',
+        sold_out: 'Ya no quedan lugares en ese grupo.',
+        generic: 'Algo falló. Inténtalo de nuevo o escríbele a Dianeris a {email}.',
+      },
+    },
     problem: {
       title: '¿Te suena?',
       items: [

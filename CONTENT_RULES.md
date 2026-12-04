@@ -18,6 +18,7 @@ Inspiration: Megan Winter (meganwinter.com.au). Simple, direct, personal, warm.
 - **CTAs:** short, active, benefit-led. "Save your free spot", "Book your free call", "A little about me". Never "Submit" or "Click here".
 - **No medical claims.** Say "helps calm", "quiet", "support". Never "cure", "treat", "heal [a disease]", "guaranteed". Keep the educational disclaimer in the footer.
 - **No fear, no urgency tricks, no piles of exclamation marks, no decorative emoji.**
+  - **Exception: the post-registration offer** (`src/components/RegisterThanks.astro`, approved 2026-11-25, moved to the CRM 2026-12-04). After the masterclass sign-up, a modal offers one of Dianeris's products at a discount with a visible countdown. The product, the discount and the minutes are set up in the CRM, on the series' page. The countdown must stay honest: the CRM keeps the clock, nothing restarts it, and the CRM refuses the price once it reaches zero. Always keep the "No, thanks" skip. Don't add countdowns anywhere else.
 - **Testimonials:** real words from real clients only, lightly edited for length and grammar, never changed in meaning. Name only clients who agreed to be named (currently: Dulce López). Others are "Participant · Hormone Reset program". Never pair a stock photo with a testimonial.
 
 ## 2. Bilingual

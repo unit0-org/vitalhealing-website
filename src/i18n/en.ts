@@ -204,6 +204,37 @@ const en: Dict = {
         generic: 'Something went wrong. Please try again or email me at {email}.',
       },
     },
+    confirmed: {
+      title: 'Your spot is confirmed.',
+      text: 'Check your email: the link and the masterclass details are on their way.',
+      cta: 'Continue',
+    },
+    // The offer after a sign-up. Product, discount and minutes are set up in the CRM (series page).
+    offer: {
+      eyebrow: 'Your reward for taking action',
+      off: '{percent}% off',
+      text: 'Only for people who just signed up. The special price lasts as long as the clock.',
+      regularLabel: 'Usual price:',
+      priceLabel: 'your price:',
+      timerLabel: 'Offer ends in',
+      cta: { package: 'Book my session', program: 'Save my seat', course: 'Get the course' },
+      skip: 'No, thanks',
+      pickTime: 'Pick a day and time',
+      zoneNote: 'Times in your time zone ({zone}).',
+      noTimes: 'There are no open times in the next few weeks. Email Dianeris at {email}.',
+      pickCohort: 'Pick your group',
+      continue: 'Continue',
+      back: 'Back',
+      loading: 'Loading…',
+      done: 'Done. A confirmation email is on its way.',
+      expired: 'This offer has ended. See you at the masterclass.',
+      close: 'Close',
+      errors: {
+        slot_taken: 'That time was just taken. Please pick another.',
+        sold_out: 'That group has no seats left.',
+        generic: 'Something went wrong. Please try again or email Dianeris at {email}.',
+      },
+    },
     problem: {
       title: 'Sound familiar?',
       items: [

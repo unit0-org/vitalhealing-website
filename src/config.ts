@@ -35,4 +35,8 @@ export const masterclass = {
   // SMS consent links required next to the texting opt-in (hosted by the CRM).
   smsTermsUrl: 'https://vitalhealing.theexecutionlab.ca/texting/terms',
   smsPrivacyUrl: 'https://vitalhealing.theexecutionlab.ca/texting/privacy',
+  // The offer shown right after a sign-up (a product at a time-limited discount) is set up in the CRM,
+  // on the series' page: product, discount and minutes. The CRM keeps the clock and takes the payment.
+  // Empty = no offer step; the sign-up only shows "you're confirmed".
+  offerApi: 'https://vitalhealing.theexecutionlab.ca/api/events/masterclass/offer',
 };

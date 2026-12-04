@@ -1,6 +1,7 @@
 ---
 import { t, path, type Lang } from '../i18n';
 import { masterclass, site } from '../config';
+import RegisterThanks from './RegisterThanks.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const f = t(lang).masterclass.form;
@@ -70,6 +71,8 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
   </p>
 </form>
 
+<RegisterThanks lang={lang} />
+
 <script>
   const openMailto = (form: HTMLFormElement) => {
     const data = new FormData(form);
@@ -116,8 +119,11 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
         });
         const reply = await res.json().catch(() => ({}));
         if (reply.ok) {
+          const firstName = String(new FormData(form).get('first_name') || '').trim();
           form.reset();
           show(form.dataset.success!, true);
+          // RegisterThanks shows "you're confirmed", then the CRM's offer when the reply carries a key.
+          document.dispatchEvent(new CustomEvent('vh:registered', { detail: { offerKey: reply.offerKey, firstName } }));
         } else {
           show(errors[reply.error] || errors.generic);
         }

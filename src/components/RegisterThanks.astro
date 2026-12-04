@@ -1,0 +1,381 @@
+---
+// Shown after a masterclass sign-up: 1) "you're confirmed", then 2) the CRM's time-limited offer.
+// Opens when RegisterForm dispatches `vh:registered` with the CRM's `offerKey`.
+// The offer (product, discount, minutes) is set up in the CRM on the series' page; the CRM keeps the clock
+// and refuses the price once it ends. Payment is Stripe's embedded form, inside the dialog.
+import { t, type Lang } from '../i18n';
+import { masterclass, site } from '../config';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const m = t(lang).masterclass;
+const c = m.confirmed;
+const o = m.offer;
+const errors = Object.fromEntries(
+  Object.entries(o.errors).map(([code, text]) => [code, text.replace('{email}', site.email)]),
+);
+const words = {
+  off: o.off,
+  regularLabel: o.regularLabel,
+  priceLabel: o.priceLabel,
+  cta: o.cta,
+  zoneNote: o.zoneNote,
+  noTimes: o.noTimes.replace('{email}', site.email),
+  errors,
+};
+---
+<dialog class="modal" id="vh-confirmed" aria-labelledby="vh-confirmed-title">
+  <span class="check" aria-hidden="true"></span>
+  <h2 id="vh-confirmed-title">{c.title}</h2>
+  <p>{c.text}</p>
+  <button class="btn" type="button" data-next>{c.cta}</button>
+</dialog>
+
+{masterclass.offerApi && (
+  <dialog
+    class="modal"
+    id="vh-offer"
+    aria-labelledby="vh-offer-title"
+    data-api={masterclass.offerApi}
+    data-lang={lang}
+    data-words={JSON.stringify(words)}
+  >
+    <span class="eyebrow">{o.eyebrow}</span>
+    <h2 id="vh-offer-title" data-title></h2>
+    <p class="price">
+      <s class="was"><span class="visually-hidden">{o.regularLabel} </span><span data-usual></span></s>
+      <span class="now"><span class="visually-hidden">{o.priceLabel} </span><span data-price></span></span>
+      <span class="off" data-off></span>
+    </p>
+
+    <p class="timer" role="timer" aria-live="off" data-timer>
+      <span class="timer-label">{o.timerLabel}</span>
+      <span class="timer-time" data-time>--:--</span>
+    </p>
+
+    <p class="error" role="alert" data-error hidden></p>
+
+    <div data-panel="offer">
+      <p>{o.text}</p>
+      <button class="btn btn--marked" type="button" data-buy></button>
+      <button class="skip" type="button" data-close>{o.skip}</button>
+    </div>
+
+    <div data-panel="times" hidden>
+      <h3>{o.pickTime}</h3>
+      <p class="note" data-zone></p>
+      <div class="slots" data-slots></div>
+      <button class="skip" type="button" data-back>{o.back}</button>
+    </div>
+
+    <div data-panel="cohorts" hidden>
+      <h3>{o.pickCohort}</h3>
+      <div class="slots" data-cohorts></div>
+      <button class="skip" type="button" data-back>{o.back}</button>
+    </div>
+
+    <div data-panel="loading" hidden>
+      <p class="note">{o.loading}</p>
+    </div>
+
+    <div data-panel="pay" hidden>
+      <div class="checkout" id="vh-checkout"></div>
+      <button class="skip" type="button" data-back>{o.back}</button>
+    </div>
+
+    <div data-panel="done" hidden>
+      <span class="check" aria-hidden="true"></span>
+      <p class="expired">{o.done}</p>
+      <button class="btn btn--ghost" type="button" data-close>{o.close}</button>
+    </div>
+
+    <div data-panel="ended" hidden>
+      <p class="expired">{o.expired}</p>
+      <button class="btn btn--ghost" type="button" data-close>{o.close}</button>
+    </div>
+  </dialog>
+)}
+
+<script>
+  type Kind = 'package' | 'program' | 'course';
+  interface Offer {
+    kind: Kind; title: string; usualCents: number; offerCents: number; percentOff: number;
+    currency: string; endsAt: string; state: 'live' | 'ended';
+    cohorts?: { id: string; label: string; startsAt: string }[]; // startsAt: YYYY-MM-DD
+  }
+  interface Words {
+    off: string; regularLabel: string; priceLabel: string; cta: Record<Kind, string>;
+    zoneNote: string; noTimes: string; errors: Record<string, string>;
+  }
+  interface StripeCheckout { mount(el: string | HTMLElement): void; destroy(): void }
+  interface StripeLike {
+    initEmbeddedCheckout(o: { clientSecret: string; onComplete?: () => void }): Promise<StripeCheckout>;
+  }
+  type StripeFactory = (key: string, opts?: { stripeAccount?: string }) => StripeLike;
+
+  const confirmed = document.getElementById('vh-confirmed') as HTMLDialogElement | null;
+  const dialog = document.getElementById('vh-offer') as HTMLDialogElement | null;
+  let offerKey = '';
+
+  confirmed?.querySelector('[data-next]')?.addEventListener('click', () => confirmed.close());
+  // Closing "confirmed" (button or Esc) leads to the offer, when the CRM gave this sign-up one.
+  confirmed?.addEventListener('close', () => { if (offerKey) openOffer(); });
+  document.addEventListener('vh:registered', (e) => {
+    offerKey = (e as CustomEvent<{ offerKey?: string }>).detail?.offerKey || '';
+    confirmed?.showModal();
+  });
+
+  const words: Words = JSON.parse(dialog?.dataset.words || '{}');
+  const lang = dialog?.dataset.lang || 'es';
+  const $ = <T extends HTMLElement>(sel: string) => dialog!.querySelector<T>(sel)!;
+  let offer: Offer | null = null;
+  let tick: number | undefined;
+  let checkout: StripeCheckout | null = null;
+
+  async function post(path: string, body: Record<string, unknown>) {
+    const res = await fetch(dialog!.dataset.api + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ offerKey, ...body }),
+    });
+    return res.json().catch(() => ({ ok: false, error: 'generic' }));
+  }
+
+  const money = (cents: number) =>
+    new Intl.NumberFormat(lang === 'es' ? 'es-MX' : 'en-CA', {
+      style: 'currency', currency: offer!.currency, currencyDisplay: 'narrowSymbol',
+      minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: cents % 100 ? 2 : 0,
+    })
+      .format(cents / 100);
+
+  function show(panel: string) {
+    dialog!.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== panel; });
+    const over = panel === 'ended' || panel === 'done';
+    $('[data-timer]').hidden = over;
+    $('.price').hidden = over;
+    dialog!.classList.toggle('modal--wide', panel === 'pay');
+    hideError();
+  }
+  function showError(code: string) {
+    const el = $('[data-error]');
+    el.textContent = words.errors[code] || words.errors.generic;
+    el.hidden = false;
+  }
+  function hideError() { $('[data-error]').hidden = true; }
+
+  function closeCheckout() { checkout?.destroy(); checkout = null; }
+
+  function ended() {
+    clearInterval(tick);
+    closeCheckout();
+    show('ended');
+    $<HTMLButtonElement>('[data-panel="ended"] [data-close]').focus();
+  }
+
+  function startClock() {
+    const end = new Date(offer!.endsAt).getTime();
+    const time = $('[data-time]');
+    const render = () => {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      time.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+      if (left === 0) ended();
+    };
+    render();
+    tick = window.setInterval(render, 1000);
+  }
+
+  async function openOffer() {
+    if (!dialog) return;
+    const reply = await post('', {}).catch(() => null);
+    offer = reply?.ok ? reply.offer : null;
+    // No offer for this person, or one whose time is already up: never shown (only someone who watched
+    // the clock reach zero sees "ended").
+    if (!offer || offer.state !== 'live' || new Date(offer.endsAt).getTime() <= Date.now()) return;
+
+    $('[data-title]').textContent = offer.title;
+    $('[data-usual]').textContent = money(offer.usualCents);
+    $('[data-price]').textContent = money(offer.offerCents);
+    $('[data-off]').textContent = words.off.replace('{percent}', String(offer.percentOff));
+    $('[data-buy]').textContent = words.cta[offer.kind];
+    show('offer');
+    dialog.showModal();
+    startClock();
+  }
+
+  function button(label: string, onClick: () => void, sub?: string) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'slot';
+    b.textContent = label;
+    if (sub) {
+      const s = document.createElement('span');
+      s.textContent = sub;
+      b.append(s);
+    }
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  async function showTimes() {
+    show('loading');
+    const reply = await post('/times', {}).catch(() => null);
+    if (reply?.error === 'offer_ended') return ended();
+    if (!reply?.ok) { show('offer'); return showError('generic'); }
+
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    $('[data-zone]').textContent = words.zoneNote.replace('{zone}', zone);
+    const list = $('[data-slots]');
+    list.replaceChildren();
+    const slots: { startsAt: string }[] = reply.slots || [];
+    if (!slots.length) {
+      const p = document.createElement('p');
+      p.className = 'note';
+      p.textContent = words.noTimes;
+      list.append(p);
+    }
+    const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' });
+    const hour = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' });
+    let current = '';
+    let row: HTMLDivElement | null = null;
+    for (const { startsAt } of slots) {
+      const at = new Date(startsAt);
+      const label = day.format(at);
+      if (label !== current) {
+        current = label;
+        const h = document.createElement('h4');
+        h.textContent = label;
+        row = document.createElement('div');
+        row.className = 'slot-row';
+        list.append(h, row);
+      }
+      row!.append(button(hour.format(at), () => pay({ startsAt, timezone: zone })));
+    }
+    show('times');
+  }
+
+  // A cohort starts on a calendar day (YYYY-MM-DD): read it as that day, never as UTC midnight,
+  // which shows the day before anywhere west of Greenwich.
+  const calendarDay = (iso: string) => {
+    const [y, mo, d] = iso.slice(0, 10).split('-').map(Number);
+    return new Date(y, mo - 1, d);
+  };
+
+  function showCohorts() {
+    const cohorts = offer!.cohorts || [];
+    if (cohorts.length === 1) return pay({ cohortId: cohorts[0].id });
+    const list = $('[data-cohorts]');
+    const date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+    list.replaceChildren(...cohorts.map((ch) =>
+      button(ch.label, () => pay({ cohortId: ch.id }), ch.startsAt ? date.format(calendarDay(ch.startsAt)) : undefined)));
+    show('cohorts');
+  }
+
+  let stripeLoading: Promise<StripeFactory> | null = null;
+  function loadStripe(): Promise<StripeFactory> {
+    const w = window as unknown as { Stripe?: StripeFactory };
+    if (w.Stripe) return Promise.resolve(w.Stripe);
+    stripeLoading ??= new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://js.stripe.com/v3/';
+      s.onload = () => (w.Stripe ? resolve(w.Stripe) : reject(new Error('stripe')));
+      s.onerror = () => { stripeLoading = null; reject(new Error('stripe')); };
+      document.head.append(s);
+    });
+    return stripeLoading;
+  }
+
+  let back = 'offer';
+  async function pay(choice: Record<string, string>) {
+    const from = dialog!.querySelector<HTMLElement>('[data-panel]:not([hidden])')?.dataset.panel || 'offer';
+    back = from === 'loading' ? 'offer' : from;
+    show('loading');
+    const reply = await post('/checkout', choice).catch(() => null);
+    if (reply?.error === 'offer_ended') return ended();
+    if (!reply?.ok) {
+      if (reply?.error === 'slot_taken') return showTimes().then(() => showError('slot_taken'));
+      show(back);
+      return showError(reply?.error || 'generic');
+    }
+    try {
+      const Stripe = await loadStripe();
+      const stripe = Stripe(reply.stripe.publishableKey, reply.stripe.stripeAccount ? { stripeAccount: reply.stripe.stripeAccount } : undefined);
+      closeCheckout();
+      show('pay');
+      checkout = await stripe.initEmbeddedCheckout({
+        clientSecret: reply.clientSecret,
+        onComplete: () => { clearInterval(tick); closeCheckout(); show('done'); },
+      });
+      checkout.mount('#vh-checkout');
+    } catch {
+      show(back);
+      showError('generic');
+    }
+  }
+
+  $('[data-buy]')?.addEventListener('click', () => {
+    if (offer!.kind === 'package') return showTimes();
+    if (offer!.kind === 'program') return showCohorts();
+    return pay({});
+  });
+  dialog?.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => {
+    const inPay = !dialog.querySelector<HTMLElement>('[data-panel="pay"]')!.hidden;
+    closeCheckout();
+    show(inPay ? back : 'offer');
+  }));
+  dialog?.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+  dialog?.addEventListener('close', () => { clearInterval(tick); closeCheckout(); });
+
+  // A click on the backdrop closes the dialog (not while paying, so a stray click can't lose the form).
+  [confirmed, dialog].forEach((d) => d?.addEventListener('click', (e) => {
+    if (e.target === d && !d.classList.contains('modal--wide')) d.close();
+  }));
+</script>
+
+<style>
+  .modal {
+    width: min(92vw, 480px); max-height: 92svh; overflow: auto;
+    border: 0; border-radius: var(--radius-md); padding: var(--space-4) var(--space-3) var(--space-3);
+    background: var(--white); color: var(--slate); text-align: center;
+  }
+  .modal--wide { width: min(96vw, 640px); }
+  .modal::backdrop { background: color-mix(in srgb, var(--forest) 75%, transparent); }
+  /* The dialog sits inside the forest hero: reset the on-forest colours. */
+  .modal .eyebrow { color: var(--leaf-deep); }
+  .modal h2 { font-size: clamp(26px, 6vw, 32px); line-height: 1.2; color: var(--forest); }
+  .modal h3 { font-size: 20px; line-height: 1.3; color: var(--forest); margin: 0 0 var(--space-1); }
+  .slots :global(h4) { font-size: 15px; font-weight: 700; color: var(--forest); margin: var(--space-2) 0 var(--space-1); text-align: left; }
+  .modal p { margin: 0 0 var(--space-3); }
+  .modal .btn { width: 100%; }
+
+  .price { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 12px; }
+  .was { color: var(--slate); font-size: 18px; text-decoration-thickness: 2px; }
+  .now { font-family: var(--font-display); font-size: 32px; line-height: 1.1; color: var(--forest); }
+  .off { font-size: 14px; font-weight: 700; color: var(--leaf-deep); }
+  .note, .slots :global(.note) { font-size: 14px; line-height: 20px; }
+  .error { font-size: 15px; font-weight: 700; color: var(--forest); background: var(--cream); padding: 10px 14px; border-radius: var(--radius-sm); }
+
+  .check { position: relative; display: block; width: 56px; height: 56px; margin: 0 auto var(--space-2); border-radius: 50%; background: var(--sage); }
+  .check::after { content: ''; position: absolute; left: 21px; top: 14px; width: 12px; height: 22px; border: solid var(--forest); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+
+  .timer { display: grid; gap: 4px; margin: 0 0 var(--space-3); padding: var(--space-2); border-radius: var(--radius-md); background: var(--sage); }
+  .timer-label { font-size: 14px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--leaf-deep); }
+  .timer-time { font-family: var(--font-display); font-size: 44px; line-height: 1.1; color: var(--forest); font-variant-numeric: tabular-nums; }
+
+  .slots { max-height: 46svh; overflow: auto; text-align: left; }
+  .slots :global(.slot-row) { display: flex; flex-wrap: wrap; gap: 8px; }
+  .slots :global(.slot) {
+    min-height: 44px; padding: 8px 14px; border: 2px solid var(--slate); border-radius: var(--radius-sm);
+    background: var(--white); color: var(--forest); font: 700 15px/1.3 var(--font-sans); cursor: pointer;
+  }
+  .slots > :global(.slot) { display: grid; width: 100%; margin-bottom: 8px; text-align: left; }
+  .slots :global(.slot span) { font-weight: 400; color: var(--slate); }
+  .slots :global(.slot:hover), .slots :global(.slot:focus-visible) { border-color: var(--forest); background: var(--sage); }
+  .checkout { min-height: 360px; margin-bottom: var(--space-2); }
+
+  .skip {
+    display: block; margin: var(--space-3) auto 0; min-height: 44px; padding: 8px 16px;
+    background: none; border: 0; cursor: pointer;
+    font: 400 16px/1.4 var(--font-sans); color: var(--slate); text-decoration: underline; text-underline-offset: 3px;
+  }
+  .skip:hover { color: var(--forest); }
+  .expired { font-family: var(--font-display); font-size: 20px; line-height: 30px; color: var(--forest); }
+</style>
