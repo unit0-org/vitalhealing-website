@@ -25,12 +25,35 @@ export async function fetchNextEvent(feed: string, slug: string): Promise<NextEv
 
 const locale = (lang: string) => (lang === 'es' ? 'es' : 'en-CA');
 
-// "Thursday, December 17 at 5:00 p.m." on the given zone's clock.
-export function formatWhen(start: string, timeZone: string, lang: string): string {
-  return new Intl.DateTimeFormat(locale(lang), {
-    weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone,
-  }).format(new Date(start));
+// "5 pm", or "5:30 pm" when it isn't on the hour, on the given zone's clock.
+export function formatTime(start: string, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone })
+    .formatToParts(new Date(start));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  const minutes = part('minute') === '00' ? '' : `:${part('minute')}`;
+  return `${part('hour')}${minutes} ${part('dayPeriod').toLowerCase()}`;
 }
+
+// "Thursday, December 17" on the given zone's clock.
+export function formatDay(start: string, timeZone: string, lang: string): string {
+  return new Intl.DateTimeFormat(locale(lang), { weekday: 'long', day: 'numeric', month: 'long', timeZone })
+    .format(new Date(start));
+}
+
+// The copy templates, from i18n: '{date} at {time}' and '{time} {city} Time'.
+export interface WhenCopy { dateAt: string; eventTime: string }
+
+// Main line: "Thursday, December 17 at 5 pm" on the given zone's clock.
+export function formatWhen(start: string, timeZone: string, lang: string, copy: WhenCopy): string {
+  const time = formatTime(start, timeZone);
+  // Spanish says "a la 1 pm" but "a las 5 pm".
+  const dateAt = lang === 'es' && /^1[ :]/.test(time) ? copy.dateAt.replace('a las', 'a la') : copy.dateAt;
+  return dateAt.replace('{date}', formatDay(start, timeZone, lang)).replace('{time}', time);
+}
+
+// Line underneath: "5 pm Vancouver Time".
+export const formatEventTime = (next: NextEvent, copy: WhenCopy) =>
+  copy.eventTime.replace('{time}', formatTime(next.start, next.timezone)).replace('{city}', cityOf(next.timezone));
 
 // "America/Vancouver" → "Vancouver".
 export const cityOf = (timeZone: string) => (timeZone.split('/').pop() ?? timeZone).replace(/_/g, ' ');
