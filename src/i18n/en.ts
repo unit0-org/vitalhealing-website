@@ -173,6 +173,8 @@ const en: Dict = {
       sub: 'I explain why peri and menopause symptoms happen and teach you four simple changes, in food, rest, your relationship with food and calm, so you can start feeling better from the first week.',
       dateLabel: 'Date',
       dateTBA: 'Next date coming soon. Register and I’ll let you know first.',
+      yourTime: 'your time',
+      eventTime: '{city} time:',
       formatLabel: 'Format',
       format: 'Live on Zoom · 45-min class + 15-min Q&A · Free',
     },
