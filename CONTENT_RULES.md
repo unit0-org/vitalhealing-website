@@ -49,6 +49,7 @@ Inspiration: Megan Winter (meganwinter.com.au). Simple, direct, personal, warm.
 - **No labels on photos.** The hero photo of Dianeris carries no name tag.
 - **Header:** logo, page links and the ES/EN switch only. No CTA button in the header; the calls to action live in the page sections.
 - **Hero:** must fit the first screen (photo height follows the viewport) on desktop.
+- **Confetti:** only on the masterclass confirmation page (`src/views/MasterclassConfirmed.astro`), in the brand greens.
 - **Masterclass form:** first name, last name, email and phone, all required.
 - **Testimonials** use the carousel (`src/components/Stories.astro`). A new one goes in `stories` in both `es.ts` and `en.ts`, and its photo path goes in the `photos` list in the same order.
 - **Photos:** real photos of Dianeris, her clients and spaces: natural light, outdoors, greenery, sage/cream/neutral tones. Until photos arrive, use `PhotoSlot` (the sage "Photo coming soon" frame), never stock people.

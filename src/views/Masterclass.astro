@@ -1,23 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import Stories from '../components/Stories.astro';
+import MasterclassWhen from '../components/MasterclassWhen.astro';
 import RegisterForm from '../components/RegisterForm.astro';
 import { t, path, type Lang } from '../i18n';
-import { masterclass } from '../config';
-import { fetchNextEvent, formatWhen, formatEventTime, type NextEvent } from '../lib/masterclassDate';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const d = t(lang);
 const m = d.masterclass;
-// Build time: the CRM's next date, else the fallback in config. The browser re-reads it (script below).
-const fallback: NextEvent | null = masterclass.fallbackDate
-  ? { start: masterclass.fallbackDate, timezone: masterclass.fallbackTimeZone }
-  : null;
-const fetched = await fetchNextEvent(masterclass.seriesFeed, masterclass.seriesSlug);
-const next = fetched === undefined ? fallback : fetched;
-// Until the browser knows the visitor's zone, both lines read on the event's clock.
-const when = next ? formatWhen(next.start, next.timezone, lang, m.hero) : null;
-const eventLine = next ? formatEventTime(next, m.hero) : null;
 ---
 <Base lang={lang} route="masterclass" title={d.meta.masterclass.title} description={d.meta.masterclass.description}>
   <!-- Hero + form -->
@@ -30,21 +20,7 @@ const eventLine = next ? formatEventTime(next, m.hero) : null;
         <dl class="facts">
           <div>
             <dt>{m.hero.dateLabel}</dt>
-            <dd
-              class="when"
-              data-masterclass-when
-              data-lang={lang}
-              data-feed={masterclass.seriesFeed}
-              data-slug={masterclass.seriesSlug}
-              data-start={next?.start}
-              data-tz={next?.timezone}
-              data-date-at={m.hero.dateAt}
-              data-event-time={m.hero.eventTime}
-              data-tba={m.hero.dateTBA}
-            >
-              <span class="when-local">{when ?? m.hero.dateTBA}</span>
-              <span class="when-event" hidden={!next}>{eventLine}</span>
-            </dd>
+            <dd><MasterclassWhen lang={lang} /></dd>
           </div>
           <div><dt>{m.hero.formatLabel}</dt><dd>{m.hero.format}</dd></div>
         </dl>
@@ -162,8 +138,6 @@ const eventLine = next ? formatEventTime(next, m.hero) : null;
   .facts div { border-left: 0; padding-top: var(--space-2); border-top: 2px solid rgba(255, 255, 255, 0.25); }
   .facts dt { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--leaf); }
   .facts dd { margin: 4px 0 0; font-size: 18px; color: var(--white); }
-  .when-local { display: block; line-height: 1.5; }
-  .when-event { display: block; margin-top: 4px; font-size: 15px; line-height: 1.4; color: rgba(255, 255, 255, 0.8); }
 
   .checks, .leaves { list-style: none; padding: 0; margin: var(--space-3) 0; display: grid; gap: var(--space-2); }
   .checks li, .leaves li { position: relative; padding-left: 40px; font-size: 19px; line-height: 29px; color: var(--forest); }
@@ -209,34 +183,3 @@ const eventLine = next ? formatEventTime(next, m.hero) : null;
     .host img { max-width: 320px; }
   }
 </style>
-
-<script>
-  import { fetchNextEvent, formatWhen, formatEventTime, visitorTimeZone, type NextEvent } from '../lib/masterclassDate';
-
-  // Shows the masterclass date in the visitor's own time zone, with the event's zone underneath,
-  // after re-reading the date from the CRM so a change there shows without a rebuild.
-  const el = document.querySelector<HTMLElement>('[data-masterclass-when]');
-  if (el) {
-    const { lang = 'es', feed = '', slug = '', dateAt = '', eventTime = '', tba = '' } = el.dataset;
-    const copy = { dateAt, eventTime };
-    const local = el.querySelector<HTMLElement>('.when-local')!;
-    const event = el.querySelector<HTMLElement>('.when-event')!;
-
-    const show = (next: NextEvent | null) => {
-      if (!next) {
-        local.textContent = tba;
-        event.hidden = true;
-        return;
-      }
-      local.textContent = formatWhen(next.start, visitorTimeZone(), lang, copy);
-      event.textContent = formatEventTime(next, copy);
-      event.hidden = false;
-    };
-
-    const built = el.dataset.start && el.dataset.tz ? { start: el.dataset.start, timezone: el.dataset.tz } : null;
-    show(built);
-    fetchNextEvent(feed, slug).then((next) => {
-      if (next !== undefined) show(next);
-    });
-  }
-</script>

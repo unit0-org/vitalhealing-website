@@ -122,7 +122,7 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
           const firstName = String(new FormData(form).get('first_name') || '').trim();
           form.reset();
           show(form.dataset.success!, true);
-          // RegisterThanks shows "you're confirmed", then the CRM's offer when the reply carries a key.
+          // RegisterThanks shows "you're confirmed", then the CRM's offer when the reply carries a key, then the confirmation page.
           document.dispatchEvent(new CustomEvent('vh:registered', { detail: { offerKey: reply.offerKey, firstName } }));
         } else {
           show(errors[reply.error] || errors.generic);
