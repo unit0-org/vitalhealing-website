@@ -591,7 +591,7 @@ const es = {
 
   privacy: {
     title: 'Política de privacidad',
-    updated: 'Última actualización: 14 de noviembre de 2026',
+    updated: 'Última actualización: 10 de diciembre de 2026',
     sections: [
       {
         h: 'Quiénes somos',
@@ -599,7 +599,7 @@ const es = {
       },
       {
         h: 'Qué datos recogemos',
-        p: 'Solo los datos que tú nos das: por ejemplo, tu nombre, correo y teléfono cuando te registras en la masterclass o agendas una llamada. Si lo marcas al registrarte, también usamos tu teléfono para enviarte recordatorios por mensaje de texto o WhatsApp. Tu preferencia de idioma se guarda en tu navegador para recordar tu elección.',
+        p: 'Los datos que tú nos das: por ejemplo, tu nombre, correo y teléfono cuando te registras en la masterclass o agendas una llamada. Si lo marcas al registrarte, también usamos tu teléfono para enviarte recordatorios por mensaje de texto o WhatsApp. Tu preferencia de idioma se guarda en tu navegador para recordar tu elección. También usamos una etiqueta de Google, que explicamos más abajo.',
       },
       {
         h: 'Para qué los usamos',
@@ -608,6 +608,10 @@ const es = {
       {
         h: 'Con quién los compartimos',
         p: 'Usamos servicios de terceros para agendar llamadas y enviar correos. Ellos tratan tus datos solo para prestarnos ese servicio.',
+      },
+      {
+        h: 'Google Ads y cookies',
+        p: 'Usamos una etiqueta de Google para saber cómo funcionan nuestros anuncios y mostrarlos a personas que ya visitaron este sitio. Google usa cookies y recibe datos de tu visita, como las páginas que ves y tu dispositivo. También puede recibir datos de contacto que escribes en nuestros formularios, como tu correo o teléfono, para relacionar un registro con un anuncio. Google trata estos datos según su propia política de privacidad. Puedes desactivar los anuncios personalizados en <a href="https://myadcenter.google.com/">myadcenter.google.com</a> o bloquear las cookies en tu navegador.',
       },
       {
         h: 'Tus derechos',

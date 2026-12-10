@@ -64,6 +64,13 @@ const esHref = new URL(routes[route].es, site.url).href;
         if (detected !== page && alt) location.replace(alt.getAttribute('href').replace(/^https?:\/\/[^/]+/, '') + location.hash);
       })();
     </script>
+    <!-- Google tag -->
+    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-5HC4LQG3"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">{lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}</a>
