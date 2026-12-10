@@ -17,10 +17,12 @@
     "@fontsource/allura": "^5.3.0",
     "@fontsource/lato": "^5.3.0",
     "@fontsource/libre-baskerville": "^5.3.0",
-    "astro": "^7.4.12"
+    "astro": "^7.4.12",
+    "canvas-confetti": "^1.9.4"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@types/canvas-confetti": "^1.9.0",
     "typescript": "^6.0.3",
     "wrangler": "^4.163.0"
   }

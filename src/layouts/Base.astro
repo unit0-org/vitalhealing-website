@@ -12,8 +12,9 @@ interface Props {
   title: string;
   description: string;
   image?: string;
+  noindex?: boolean;
 }
-const { lang, route, title, description, image = '/images/dianeris-portrait.webp' } = Astro.props;
+const { lang, route, title, description, image = '/images/dianeris-portrait.webp', noindex = false } = Astro.props;
 const alt = otherLang(lang);
 const canonical = new URL(routes[route][lang], site.url).href;
 const altHref = new URL(routes[route][alt], site.url).href;
@@ -29,6 +30,7 @@ const esHref = new URL(routes[route].es, site.url).href;
     <Font cssVariable="--font-script" preload />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="alternate" hreflang={lang} href={canonical} />
     <link rel="alternate" hreflang={alt} href={altHref} data-alt-lang={alt} />

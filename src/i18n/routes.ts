@@ -8,6 +8,7 @@ export const defaultLang: Lang = 'es';
 export const routes = {
   home: { es: '/es/', en: '/en/' },
   masterclass: { es: '/es/masterclass/', en: '/en/masterclass/' },
+  masterclassConfirmed: { es: '/es/masterclass/confirmacion/', en: '/en/masterclass/confirmed/' },
   about: { es: '/es/sobre-dianeris/', en: '/en/about-dianeris/' },
   privacy: { es: '/es/privacidad/', en: '/en/privacy/' },
   programMenopause: { es: '/es/programas/menopausia/', en: '/en/programs/menopause/' },

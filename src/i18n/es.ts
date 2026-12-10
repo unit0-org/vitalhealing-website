@@ -23,6 +23,10 @@ const es = {
       description:
         'Dianeris Posada acompaña a mujeres en perimenopausia y menopausia, a familias con niños autistas y a quien quiera recuperar su energía, con nutrición integrativa y análisis HTMA.',
     },
+    masterclassConfirmed: {
+      title: 'Tu lugar está reservado · Vital Healing',
+      description: 'Ya estás registrada en la masterclass gratuita con Dianeris Posada.',
+    },
     masterclass: {
       title: 'Masterclass gratuita: Duerme mejor en la peri y menopausia · Vital Healing',
       description:
@@ -208,6 +212,15 @@ const es = {
       text: 'Revisa tu correo: ahí te llegan el enlace y los detalles de la masterclass.',
       cta: 'Continuar',
     },
+    // The page a sign-up ends on.
+    confirmedPage: {
+      titleStart: 'Tu lugar está',
+      titleMark: 'reservado',
+      titleEnd: '.',
+      text: 'Me alegra mucho que vengas. Revisa tu correo: ahí te llega el enlace para entrar.',
+      spam: '¿No ves el correo? Búscalo en spam o en promociones.',
+      cta: 'Volver al inicio',
+    },
     // The offer after a sign-up. Product, discount and minutes are set up in the CRM (series page).
     offer: {
       eyebrow: 'Tu premio por tomar acción',
@@ -227,6 +240,7 @@ const es = {
       pickCohort: 'Elige tu grupo',
       continue: 'Continuar',
       back: 'Volver',
+      change: 'Cambiar',
       loading: 'Cargando…',
       done: 'Listo. Te llega un correo con la confirmación.',
       expired: 'Esta oferta ya terminó. Nos vemos en la masterclass.',

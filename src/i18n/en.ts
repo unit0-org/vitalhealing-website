@@ -24,6 +24,10 @@ const en: Dict = {
       description:
         'Dianeris Posada helps women in perimenopause and menopause, families with autistic children, and anyone who wants their energy back, with integrative nutrition and HTMA testing.',
     },
+    masterclassConfirmed: {
+      title: 'Your spot is saved · Vital Healing',
+      description: 'You are registered for the free masterclass with Dianeris Posada.',
+    },
     masterclass: {
       title: 'Free masterclass: Sleep better in peri and menopause · Vital Healing',
       description:
@@ -209,6 +213,15 @@ const en: Dict = {
       text: 'Check your email: the link and the masterclass details are on their way.',
       cta: 'Continue',
     },
+    // The page a sign-up ends on.
+    confirmedPage: {
+      titleStart: 'Your spot is',
+      titleMark: 'saved',
+      titleEnd: '.',
+      text: 'I’m so glad you’re coming. Check your email: the link to join is on its way.',
+      spam: 'Can’t find the email? Look in your spam or promotions folder.',
+      cta: 'Back to home',
+    },
     // The offer after a sign-up. Product, discount and minutes are set up in the CRM (series page).
     offer: {
       eyebrow: 'Your reward for taking action',
@@ -225,6 +238,7 @@ const en: Dict = {
       pickCohort: 'Pick your group',
       continue: 'Continue',
       back: 'Back',
+      change: 'Change',
       loading: 'Loading…',
       done: 'Done. A confirmation email is on its way.',
       expired: 'This offer has ended. See you at the masterclass.',
