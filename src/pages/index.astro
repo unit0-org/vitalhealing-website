@@ -2,6 +2,10 @@
 // Root: send visitors to their language. Saved choice wins; otherwise use the browser language.
 import '../styles/global.css';
 import { site } from '../config';
+
+// A shared link to the bare domain previews with the logo: link previews
+// read this page and never follow the language redirect below.
+const logo = new URL('/brand/logo-vh.png', site.url).href;
 ---
 <!doctype html>
 <html lang="es">
@@ -10,6 +14,17 @@ import { site } from '../config';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Vital Healing · Sanación Vital</title>
     <meta name="description" content="Vital Healing · Dianeris Posada" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vital Healing" />
+    <meta property="og:title" content="Vital Healing · Sanación Vital" />
+    <meta property="og:description" content="Vital Healing · Dianeris Posada" />
+    <meta property="og:url" content={site.url} />
+    <meta property="og:image" content={logo} />
+    <meta property="og:image:width" content="1254" />
+    <meta property="og:image:height" content="1254" />
+    <meta property="og:image:alt" content="Vital Healing · Sanación Vital" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:image" content={logo} />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="alternate" hreflang="es" href={new URL('/es/', site.url).href} />
     <link rel="alternate" hreflang="en" href={new URL('/en/', site.url).href} />
