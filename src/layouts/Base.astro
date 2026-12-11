@@ -47,7 +47,8 @@ const esHref = new URL(routes[route].es, site.url).href;
     <!--
       Language rule: on the very first visit (no saved choice) pick the browser language and,
       if it differs from this page, jump to the same page in that language. Once a choice is
-      saved (automatically or with the switcher), never redirect again.
+      saved (automatically or with the switcher), never redirect again. The address keeps its
+      query, which carries the ad click.
     -->
     <script is:inline>
       (function () {
@@ -61,7 +62,7 @@ const esHref = new URL(routes[route].es, site.url).href;
         try { localStorage.setItem(KEY, detected); } catch (e) {}
         var page = document.documentElement.lang;
         var alt = document.querySelector('link[data-alt-lang="' + detected + '"]');
-        if (detected !== page && alt) location.replace(alt.getAttribute('href').replace(/^https?:\/\/[^/]+/, '') + location.hash);
+        if (detected !== page && alt) location.replace(alt.getAttribute('href').replace(/^https?:\/\/[^/]+/, '') + location.search + location.hash);
       })();
     </script>
     <!-- Google tag -->
@@ -80,6 +81,9 @@ const esHref = new URL(routes[route].es, site.url).href;
     </main>
     <Footer lang={lang} />
     <script>
+      import { keepAdTouch } from '../lib/adTouch';
+      keepAdTouch();
+
       // Remember an explicit language choice made with the switcher.
       document.querySelectorAll<HTMLAnchorElement>('[data-set-lang]').forEach((a) => {
         a.addEventListener('click', () => {

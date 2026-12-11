@@ -38,7 +38,8 @@ const logo = new URL('/brand/logo-vh.png', site.url).href;
           lang = first.indexOf('es') === 0 ? 'es' : 'en';
           try { localStorage.setItem(KEY, lang); } catch (e) {}
         }
-        location.replace('/' + lang + '/');
+        // The query carries the ad click, so it goes along.
+        location.replace('/' + lang + '/' + location.search);
       })();
     </script>
     <style>

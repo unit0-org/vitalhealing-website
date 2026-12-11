@@ -74,6 +74,8 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
 <RegisterThanks lang={lang} />
 
 <script>
+  import { adTouch } from '../lib/adTouch';
+
   const openMailto = (form: HTMLFormElement) => {
     const data = new FormData(form);
     const body = `${form.dataset.body}\n\n${data.get('first_name')} ${data.get('last_name')}\n${data.get('email')}\n${data.get('phone')}`;
@@ -100,7 +102,8 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
         wording[el.dataset.wording!] = el.textContent!.trim();
       });
       const body = {
-        // UTM and other campaign params from the URL; form fields win on conflict.
+        // The ad click and campaign that brought them, then this URL's own params; form fields win on conflict.
+        ...adTouch(),
         ...Object.fromEntries(new URLSearchParams(location.search)),
         ...Object.fromEntries(new FormData(form)),
         source_url: location.href,
