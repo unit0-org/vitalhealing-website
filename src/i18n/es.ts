@@ -591,7 +591,7 @@ const es = {
 
   privacy: {
     title: 'Política de privacidad',
-    updated: 'Última actualización: 10 de diciembre de 2026',
+    updated: 'Última actualización: 11 de diciembre de 2026',
     sections: [
       {
         h: 'Quiénes somos',
@@ -599,7 +599,7 @@ const es = {
       },
       {
         h: 'Qué datos recogemos',
-        p: 'Los datos que tú nos das: por ejemplo, tu nombre, correo y teléfono cuando te registras en la masterclass o agendas una llamada. Si lo marcas al registrarte, también usamos tu teléfono para enviarte recordatorios por mensaje de texto o WhatsApp. Tu preferencia de idioma se guarda en tu navegador para recordar tu elección. También usamos una etiqueta de Google, que explicamos más abajo.',
+        p: 'Los datos que tú nos das: por ejemplo, tu nombre, correo y teléfono cuando te registras en la masterclass o agendas una llamada. Si lo marcas al registrarte, también usamos tu teléfono para enviarte recordatorios por mensaje de texto o WhatsApp. Tu preferencia de idioma se guarda en tu navegador para recordar tu elección. Si llegas desde un anuncio o un enlace de campaña, tu navegador también guarda cuál fue durante 90 días, y lo recibimos cuando te registras. También usamos una etiqueta de Google, que explicamos más abajo.',
       },
       {
         h: 'Para qué los usamos',
@@ -611,7 +611,7 @@ const es = {
       },
       {
         h: 'Google Ads y cookies',
-        p: 'Usamos una etiqueta de Google para saber cómo funcionan nuestros anuncios y mostrarlos a personas que ya visitaron este sitio. Google usa cookies y recibe datos de tu visita, como las páginas que ves y tu dispositivo. También puede recibir datos de contacto que escribes en nuestros formularios, como tu correo o teléfono, para relacionar un registro con un anuncio. Google trata estos datos según su propia política de privacidad. Puedes desactivar los anuncios personalizados en <a href="https://myadcenter.google.com/">myadcenter.google.com</a> o bloquear las cookies en tu navegador.',
+        p: 'Usamos una etiqueta de Google para saber cómo funcionan nuestros anuncios y mostrarlos a personas que ya visitaron este sitio. Google usa cookies y recibe datos de tu visita, como las páginas que ves y tu dispositivo. También puede recibir datos de contacto que escribes en nuestros formularios, como tu correo o teléfono, para relacionar un registro con un anuncio. Cuando te registras en la masterclass, asistes, agendas una llamada con nosotros o nos compras, nuestro sistema también puede avisarle a Google. Le envía el clic en el anuncio, una versión cifrada (hash) de tu correo y teléfono y, si es una compra, el monto. Google trata estos datos según su propia política de privacidad. Puedes desactivar los anuncios personalizados en <a href="https://myadcenter.google.com/">myadcenter.google.com</a> o bloquear las cookies en tu navegador.',
       },
       {
         h: 'Tus derechos',

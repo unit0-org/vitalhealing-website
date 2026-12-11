@@ -589,7 +589,7 @@ const en: Dict = {
 
   privacy: {
     title: 'Privacy policy',
-    updated: 'Last updated: December 10, 2026',
+    updated: 'Last updated: December 11, 2026',
     sections: [
       {
         h: 'Who we are',
@@ -597,7 +597,7 @@ const en: Dict = {
       },
       {
         h: 'What we collect',
-        p: 'The data you give us: for example, your name, email and phone number when you register for the masterclass or book a call. If you tick the box when you register, we also use your phone to send you reminders by text message or WhatsApp. Your language preference is stored in your browser so we remember your choice. We also use a Google tag, explained below.',
+        p: 'The data you give us: for example, your name, email and phone number when you register for the masterclass or book a call. If you tick the box when you register, we also use your phone to send you reminders by text message or WhatsApp. Your language preference is stored in your browser so we remember your choice. If you arrive from an ad or a campaign link, your browser also keeps which ad or link it was for 90 days, and we receive it when you register. We also use a Google tag, explained below.',
       },
       {
         h: 'How we use it',
@@ -609,7 +609,7 @@ const en: Dict = {
       },
       {
         h: 'Google Ads and cookies',
-        p: 'We use a Google tag to see how our ads are working and to show our ads to people who have visited this site. Google uses cookies and receives data about your visit, such as the pages you see and your device. It may also receive contact details you type into our forms, such as your email or phone, to connect a sign-up with an ad. Google handles this data under its own privacy policy. You can turn off personalized ads at <a href="https://myadcenter.google.com/">myadcenter.google.com</a>, or block cookies in your browser.',
+        p: 'We use a Google tag to see how our ads are working and to show our ads to people who have visited this site. Google uses cookies and receives data about your visit, such as the pages you see and your device. It may also receive contact details you type into our forms, such as your email or phone, to connect a sign-up with an ad. When you register for the masterclass, attend it, book a call with us or buy from us, our system can also tell Google that it happened. It sends the ad click, a scrambled (hashed) version of your email and phone and, for a purchase, the amount. Google handles this data under its own privacy policy. You can turn off personalized ads at <a href="https://myadcenter.google.com/">myadcenter.google.com</a>, or block cookies in your browser.',
       },
       {
         h: 'Your rights',
