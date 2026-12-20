@@ -195,7 +195,7 @@ const en: Dict = {
       mailtoBody: 'Hi Dianeris, I would like to save my spot in the free masterclass.',
       fallbackNote: 'Your email app will open with the message ready to send.',
       sending: 'Sending…',
-      smsConsent: 'Text me reminders and updates from Vital Healing. Msg & data rates may apply. Reply STOP to opt out, HELP for help.',
+      smsConsent: 'Text me reminders and updates from Vital Healing. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help.',
       smsTerms: 'Terms',
       smsPrivacy: 'Privacy',
       whatsappConsent: 'Message me on WhatsApp with reminders and updates from Vital Healing. Reply STOP to opt out.',
