@@ -194,7 +194,7 @@ const es = {
       mailtoBody: 'Hola Dianeris, quiero reservar mi lugar en la masterclass gratuita.',
       fallbackNote: 'Se abrirá tu correo con el mensaje listo para enviar.',
       sending: 'Enviando…',
-      smsConsent: 'Envíame recordatorios y novedades de Vital Healing por mensaje de texto. Pueden aplicarse cargos por mensajes y datos. Responde STOP para darte de baja o HELP para ayuda.',
+      smsConsent: 'Envíame recordatorios y novedades de Vital Healing por mensaje de texto. La frecuencia de los mensajes varía. Pueden aplicarse cargos por mensajes y datos. Responde STOP para darte de baja o HELP para ayuda.',
       smsTerms: 'Términos',
       smsPrivacy: 'Privacidad',
       whatsappConsent: 'Envíame recordatorios y novedades de Vital Healing por WhatsApp. Responde STOP para darte de baja.',
