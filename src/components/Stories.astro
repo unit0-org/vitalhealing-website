@@ -8,7 +8,12 @@ const items = (pick ?? all.map((_, i) => i)).map((i) => all[i]).filter(Boolean);
 
 // Client photos, by story index (same order as `stories` in es.ts / en.ts).
 // Drop the file in public/images/clients/ and add its path here. Empty = leaf placeholder.
-const photos: string[] = ['', '', '', ''];
+const photos: string[] = [
+  '/images/clients/dulce-lopez.webp',
+  '/images/clients/adriana-valencia.webp',
+  '/images/clients/diansy-cruz.webp',
+  '/images/clients/dulce-lopez.webp',
+];
 const photoFor = (s: (typeof all)[number]) => photos[all.indexOf(s)] ?? '';
 
 const labels = lang === 'es'
