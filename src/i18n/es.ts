@@ -133,7 +133,7 @@ const es = {
     participant: {
       title: '“Por fin sentí que estaba en buenas manos.”',
       text: 'Los médicos le ofrecían antidepresivos y pastillas para dormir. Ella quería respuestas. Así vivió el programa.',
-      caption: 'Participante · Programa Reseteo Hormonal',
+      caption: 'Dulce López · Programa Reseteo Hormonal',
       lang: 'Video en inglés · 2 min',
     },
   },
@@ -142,21 +142,21 @@ const es = {
     {
       quote:
         'Los médicos me mandaban antidepresivos y pastillas para dormir. Yo no quería esconder mis síntomas: quería sanar desde la raíz. Dianeris me tomó de la mano y me dijo: “lo vamos a resolver”. Por fin sentí que estaba en buenas manos.',
-      name: 'Participante',
+      name: 'Dulce López',
       detail: 'Programa Reseteo Hormonal',
       result: 'Recuperé mi energía, mi sueño y mi ánimo',
     },
     {
       quote:
         'Mis migrañas desaparecieron. Todo se explicaba de una forma tan sencilla que pude compartirlo con mi familia, y muchas recetas del programa ya son nuestras comidas de siempre.',
-      name: 'Participante',
+      name: 'Adriana Valencia',
       detail: 'Programa Reseteo Hormonal',
       result: 'Me despedí de las migrañas',
     },
     {
       quote:
         'Ya no soy prediabética. Tengo más energía, mejor digestión y ya no tengo reflujo. Y si un día me salgo del plan en una fiesta, sé exactamente cómo volver al día siguiente.',
-      name: 'Participante',
+      name: 'Diansy Cruz',
       detail: 'Programa Reseteo Hormonal',
       result: 'Ya no soy prediabética',
     },

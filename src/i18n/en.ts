@@ -134,7 +134,7 @@ const en: Dict = {
     participant: {
       title: '“Finally, I felt I was in safe hands.”',
       text: 'Doctors offered her antidepressants and sleeping pills. She wanted answers. This is how the program felt for her.',
-      caption: 'Participant · Hormone Reset program',
+      caption: 'Dulce López · Hormone Reset program',
       lang: 'Video in English · 2 min',
     },
   },
@@ -143,21 +143,21 @@ const en: Dict = {
     {
       quote:
         'The doctors sent me home with antidepressants and sleeping pills. I didn’t want to hide my symptoms. I wanted to heal from the root. Dianeris took my hand and said, “we’ll solve this.” I finally felt I was in safe hands.',
-      name: 'Participant',
+      name: 'Dulce López',
       detail: 'Hormone Reset program',
       result: 'I got my energy, sleep and mood back',
     },
     {
       quote:
         'My migraines are gone. Everything was explained so simply that I could share it with my family, and many of the program’s recipes are now our regular meals at home.',
-      name: 'Participant',
+      name: 'Adriana Valencia',
       detail: 'Hormone Reset program',
       result: 'My migraines are gone',
     },
     {
       quote:
         'I’m not pre-diabetic anymore. I have more energy, better digestion and no more acid reflux. And if I slip at a party, I know exactly how to get back on track the next day.',
-      name: 'Participant',
+      name: 'Diansy Cruz',
       detail: 'Hormone Reset program',
       result: 'I’m no longer pre-diabetic',
     },
