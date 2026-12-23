@@ -1,0 +1,199 @@
+---
+// The follow-up after a sign-up, one question at a time like the Lab's: a phone (with the text and WhatsApp
+// consents), then questions that help Dianeris prepare the class. Every step can be skipped.
+// The answers go to the same CRM address as the sign-up: the CRM finds the seat they already hold and adds the
+// phone and the consents to it, and keeps each answer on the series' question with the same text.
+// Registers itself as `steps.followUp`; MasterclassConfirmed runs it.
+import '../styles/modal.css';
+import { t, type Lang } from '../i18n';
+import es from '../i18n/es';
+import { masterclass } from '../config';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const m = t(lang).masterclass;
+const f = m.form;
+const u = m.followUp;
+// Whatever the page's language, the CRM gets the Spanish question and answer, so the same answers add up.
+const source = es.masterclass.followUp.questions;
+---
+<!-- Not a <form>: Google's tag counts form submissions, and this isn't a sign-up. -->
+<dialog class="modal follow" id="vh-follow" aria-labelledby="vh-follow-title" data-lang={lang} data-progress={u.progress}>
+  <button class="x" type="button" data-close aria-label={u.close}><span aria-hidden="true">×</span></button>
+  <span class="pill"><span class="pill-tick" aria-hidden="true"></span>{u.saved}</span>
+  <h2 id="vh-follow-title">{u.title}</h2>
+  <div class="bar" aria-hidden="true"><span data-bar></span></div>
+  <p class="count" data-count aria-live="polite"></p>
+
+  <div data-step="phone">
+    <h3>{u.phoneTitle}</h3>
+    <p class="help">{u.phoneHelp}</p>
+    <label class="field">
+      <span>{u.phone}</span>
+      <input name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[0-9+\(\) .\-]{7,20}" title={u.phoneFormat} data-required />
+    </label>
+    <div class="tick">
+      <input id="sms_consent" name="sms_consent" type="checkbox" value="1" />
+      <span>
+        <label for="sms_consent" data-wording>{u.smsConsent}</label>{' '}
+        <a href={masterclass.smsTermsUrl} target="_blank" rel="noopener">{u.smsTerms}</a> · <a href={masterclass.smsPrivacyUrl} target="_blank" rel="noopener">{u.smsPrivacy}</a>
+      </span>
+    </div>
+    <div class="tick">
+      <input id="whatsapp_consent" name="whatsapp_consent" type="checkbox" value="1" />
+      <span><label for="whatsapp_consent" data-wording>{u.whatsappConsent}</label></span>
+    </div>
+  </div>
+
+  {u.questions.map((q, i) => (
+    <div data-step="question" hidden>
+      <fieldset class="field">
+        <legend><h3>{q.text}</h3></legend>
+        <div class="chips">
+          {q.options.map((option, j) => (
+            <label class="chip">
+              <input type="radio" name={source[i].text} value={source[i].options[j]} />
+              <span>{option}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  ))}
+
+  <!-- Only for someone who opens this without having just signed up in this tab. -->
+  <div data-step="who" hidden>
+    <h3>{u.whoTitle}</h3>
+    <div class="row">
+      <label><span>{f.firstName}</span><input name="first_name" type="text" autocomplete="given-name" data-required /></label>
+      <label><span>{f.email}</span><input name="email" type="email" autocomplete="email" data-required /></label>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="skip" type="button" data-skip>{u.skip}</button>
+    <button class="btn" type="button" data-next disabled>{u.next}</button>
+  </div>
+</dialog>
+
+<script>
+  import { adTouch } from '../lib/adTouch';
+  import { steps } from '../lib/afterSignup';
+  import { crm } from '../lib/crm';
+
+  const dialog = document.getElementById('vh-follow') as HTMLDialogElement;
+  const $ = <T extends HTMLElement>(sel: string) => dialog.querySelector<T>(sel)!;
+  const all = [...dialog.querySelectorAll<HTMLElement>('[data-step]')];
+  const next = $<HTMLButtonElement>('[data-next]');
+  const inputs = (step: HTMLElement) => [...step.querySelectorAll<HTMLInputElement>('input')];
+
+  let shown: HTMLElement[] = [];
+  let at = 0;
+  let finished = false;
+  // What each step was answered with. Only steps left with Continue are kept: a skipped one sends nothing.
+  let answers = new Map<HTMLElement, Record<string, string>>();
+
+  const isAnswered = (step: HTMLElement) => step.dataset.step === 'question'
+    ? inputs(step).some((input) => input.checked)
+    : inputs(step).filter((input) => 'required' in input.dataset).every((input) => input.value.trim());
+
+  function draw() {
+    const step = shown[at];
+    all.forEach((s) => { s.hidden = s !== step; });
+    $('[data-count]').textContent = dialog.dataset.progress!.replace('{n}', String(at + 1)).replace('{total}', String(shown.length));
+    $('[data-bar]').style.width = `${((at + 1) / shown.length) * 100}%`;
+    $('[data-skip]').hidden = step.dataset.step === 'who';
+    next.disabled = !isAnswered(step);
+  }
+
+  function read(step: HTMLElement): Record<string, string> {
+    const said: Record<string, string> = {};
+    for (const input of inputs(step)) {
+      if (['radio', 'checkbox'].includes(input.type) && !input.checked) continue;
+      said[input.name] = input.value.trim();
+      // A ticked consent goes with the exact words it was given under.
+      const wording = input.closest('.tick')?.querySelector('[data-wording]')?.textContent?.trim();
+      if (wording) said[`${input.name}_wording`] = wording;
+    }
+    return said;
+  }
+
+  function forward() {
+    if (at === shown.length - 1) {
+      finished = true;
+      return dialog.close();
+    }
+    at += 1;
+    draw();
+    inputs(shown[at])[0]?.focus();
+  }
+
+  function answer() {
+    const step = shown[at];
+    if (!isAnswered(step) || !inputs(step).every((input) => input.reportValidity())) return;
+    answers.set(step, read(step));
+    forward();
+  }
+
+  next.addEventListener('click', answer);
+  $('[data-skip]').addEventListener('click', () => { answers.delete(shown[at]); forward(); });
+  $('[data-close]').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('input', () => { next.disabled = !isAnswered(shown[at]); });
+  dialog.addEventListener('change', () => { next.disabled = !isAnswered(shown[at]); });
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); answer(); }
+  });
+  // A tap on an answer moves on by itself; choosing one with the arrow keys (detail 0) waits for Continue.
+  dialog.querySelectorAll<HTMLElement>('[data-step="question"]').forEach((step) => {
+    step.addEventListener('click', (e) => {
+      if (!(e.target instanceof HTMLElement) || !e.detail || !e.target.closest('.chip')) return;
+      setTimeout(() => { if (dialog.open && shown[at] === step) answer(); }, 250);
+    });
+  });
+
+  steps.followUp = (who) => new Promise((resolve) => {
+    shown = all.filter((s) => s.dataset.step !== 'who' || !who);
+    at = 0;
+    finished = false;
+    answers = new Map();
+    draw();
+    dialog.showModal();
+    inputs(shown[0])[0].focus();
+    dialog.addEventListener('close', () => {
+      const said = Object.assign({}, ...answers.values()) as Record<string, string>;
+      // Nothing answered, or no idea whose answers they are.
+      if (!answers.size || (!who && !finished)) return resolve(null);
+      const body = {
+        ...adTouch(),
+        ...(who && { first_name: who.first_name, email: who.email }),
+        ...said,
+        language: dialog.dataset.lang,
+        source: 'website-masterclass',
+        source_url: location.origin + location.pathname,
+      };
+      resolve(() => crm('register', body).catch(() => null));
+    }, { once: true });
+  });
+</script>
+
+<style is:global>
+  .follow { --modal-w: min(94vw, 560px); padding-top: var(--space-3); text-align: left; }
+  .follow .x { float: right; width: 44px; height: 44px; margin: -12px -14px 0 0; border: 0; background: none; font: 400 30px/1 var(--font-sans); color: var(--slate); cursor: pointer; }
+  .follow .x:hover { color: var(--forest); }
+  .follow h2 { font-size: clamp(24px, 5vw, 30px); margin: 12px 0 var(--space-2); }
+  .follow h3 { font-size: 20px; margin: 0 0 var(--space-1); }
+  .follow .bar { height: 6px; border-radius: 3px; background: var(--sage); overflow: hidden; }
+  .follow .bar span { display: block; height: 100%; border-radius: 3px; background: var(--leaf); transition: width .25s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .follow .bar span { transition: none; } }
+  .follow .count { margin: 6px 0 var(--space-2); font-size: 14px; line-height: 20px; }
+  .follow .help { margin: 0 0 var(--space-2); font-size: 16px; line-height: 24px; }
+  /* Every step takes the same room, so the buttons stay where they are. */
+  .follow [data-step] { min-height: 350px; }
+  .follow legend h3 { margin: 0 0 var(--space-1); }
+  .follow .tick { cursor: default; }
+  .follow .tick label { cursor: pointer; }
+  .follow .actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .follow .actions .btn { width: auto; min-width: 180px; margin-left: auto; }
+  .follow .actions .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .follow .actions .skip { margin: 0; padding-inline: 0; }
+  @media (max-width: 480px) { .follow [data-step] { min-height: 400px; } }
+</style>

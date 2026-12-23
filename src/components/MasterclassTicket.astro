@@ -1,0 +1,124 @@
+---
+// The masterclass as a ticket on the confirmation page: the date, the time, where, and "add to calendar".
+// Drawn from the CRM's date at build time, then again in the browser on the visitor's own clock.
+import { t, type Lang } from '../i18n';
+import { masterclass } from '../config';
+import { fetchNextEvent, formatDay, formatTime, formatEventTime, type NextEvent } from '../lib/masterclassDate';
+import type { CalendarLink } from '../lib/calendarLinks';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const h = t(lang).masterclass.hero;
+const k = t(lang).masterclass.ticket;
+const fetched = await fetchNextEvent(masterclass.seriesFeed, masterclass.seriesSlug);
+const fallback: NextEvent | null = masterclass.fallbackDate ? { start: masterclass.fallbackDate, timezone: masterclass.fallbackTimeZone } : null;
+const next = fetched === undefined ? fallback : fetched;
+const part = (o: Intl.DateTimeFormatOptions) => next
+  ? new Intl.DateTimeFormat(lang, { ...o, timeZone: next.timezone }).format(new Date(next.start)) : '';
+const calendars: { link: CalendarLink; label: string; sub: string }[] = [
+  { link: 'google', label: 'Google Calendar', sub: k.browser },
+  { link: 'ics', label: 'Apple Calendar', sub: 'iPhone, iPad, Mac' },
+  { link: 'office365', label: 'Microsoft 365', sub: k.work },
+  { link: 'outlook', label: 'Outlook.com', sub: k.personal },
+  { link: 'yahoo', label: 'Yahoo Calendar', sub: k.browser },
+  { link: 'ics', label: k.other, sub: k.file },
+];
+---
+<section
+  class="ticket"
+  data-ticket
+  data-lang={lang}
+  data-feed={masterclass.seriesFeed}
+  data-slug={masterclass.seriesSlug}
+  data-start={next?.start}
+  data-end={next?.end}
+  data-tz={next?.timezone}
+  data-event-time={h.eventTime}
+  data-title={k.calendarTitle}
+  data-note={k.calendarNote}
+>
+  <div class="top">
+    <div class="date" data-dated hidden={!next} aria-hidden="true">
+      <span class="month" data-part="month">{part({ month: 'short' })}</span>
+      <span class="day" data-part="day">{part({ day: 'numeric' })}</span>
+      <span class="weekday" data-part="weekday">{part({ weekday: 'short' })}</span>
+    </div>
+    <div class="details">
+      <h2>{k.title}</h2>
+      <p class="when" data-dated hidden={!next}><span data-when>{next && `${formatDay(next.start, next.timezone, lang)} · ${formatTime(next.start, next.timezone)}`}</span></p>
+      <p class="zone" data-dated hidden={!next} data-zone>{next && formatEventTime(next, h)}</p>
+      <p data-undated hidden={Boolean(next)}>{h.dateTBA}</p>
+      <p>{h.format}</p>
+    </div>
+  </div>
+  <div class="calendar" data-dated hidden={!next}>
+    <h3>{k.add}</h3>
+    <div class="choices">
+      {calendars.map((c) => (
+        <a class="choice" data-link={c.link} {...(c.link === 'ics' ? { download: 'masterclass.ics' } : { target: '_blank', rel: 'noopener' })}>
+          <span class="label">{c.label}</span><span class="sub">{c.sub}</span>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  import { fetchNextEvent, formatDay, formatTime, formatEventTime, visitorTimeZone, type NextEvent } from '../lib/masterclassDate';
+  import { calendarLinks, type CalendarLink } from '../lib/calendarLinks';
+
+  const box = document.querySelector<HTMLElement>('[data-ticket]')!;
+  const { lang = 'es', feed = '', slug = '', start, end, tz, eventTime = '', title = '', note = '' } = box.dataset;
+
+  function show(next: NextEvent | null) {
+    box.querySelectorAll<HTMLElement>('[data-dated]').forEach((el) => { el.hidden = !next; });
+    box.querySelector<HTMLElement>('[data-undated]')!.hidden = Boolean(next);
+    if (!next) return;
+    const zone = visitorTimeZone();
+    const set = (sel: string, text: string) => { box.querySelector(sel)!.textContent = text; };
+    const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, { ...o, timeZone: zone }).format(new Date(next.start));
+    set('[data-part="month"]', part({ month: 'short' }));
+    set('[data-part="day"]', part({ day: 'numeric' }));
+    set('[data-part="weekday"]', part({ weekday: 'short' }));
+    set('[data-when]', `${formatDay(next.start, zone, lang)} · ${formatTime(next.start, zone)}`);
+    set('[data-zone]', formatEventTime(next, { dateAt: '', eventTime }));
+    // The class is an hour long; the feed says so itself unless only the fallback date is known.
+    const until = next.end || new Date(new Date(next.start).getTime() + 3_600_000).toISOString();
+    const links = calendarLinks({ start: next.start, end: until, title, note, where: 'Zoom' });
+    box.querySelectorAll<HTMLAnchorElement>('[data-link]').forEach((a) => { a.href = links[a.dataset.link as CalendarLink]; });
+  }
+
+  show(start && tz ? { start, end, timezone: tz } : null);
+  fetchNextEvent(feed, slug).then((next) => { if (next !== undefined) show(next); });
+</script>
+
+<style>
+  .ticket { background: var(--white); border: 2px solid var(--sage); border-radius: var(--radius-md); }
+  .top { display: flex; gap: 28px; padding: 24px 28px; }
+  .date { flex: none; display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 92px; padding: 12px 16px; border-radius: var(--radius-sm); background: var(--sage); color: var(--forest); }
+  .date[hidden], [hidden] { display: none; }
+  .month, .weekday { font-size: 15px; line-height: 20px; font-weight: 700; }
+  .day { font-family: var(--font-display); font-size: 40px; line-height: 1.15; }
+  .details { flex: 1; min-width: 0; }
+  .details h2 { font-size: 24px; line-height: 1.25; margin: 0 0 var(--space-1); }
+  .details p { margin: 0; font-size: 16px; line-height: 25px; }
+  .details .when { font-weight: 700; color: var(--forest); }
+  .when span { display: inline-block; }
+  .when span::first-letter { text-transform: uppercase; }
+  .calendar { margin: 0 28px; padding: 18px 0 24px; border-top: 2px dashed var(--sage); }
+  .calendar h3 { font: 700 16px/24px var(--font-sans); margin: 0 0 12px; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .choice { display: flex; flex-direction: column; justify-content: center; min-height: 56px; padding: 8px 14px; border: 2px solid var(--sage); border-radius: var(--radius-sm); text-decoration: none; }
+  .choice:hover { border-color: var(--forest); background: var(--cream); }
+  .label { font-size: 15px; line-height: 20px; font-weight: 700; color: var(--forest); }
+  .sub { font-size: 13px; line-height: 18px; color: var(--slate); }
+  @media (max-width: 600px) {
+    .top { gap: 16px; padding: 18px 16px; }
+    .date { min-width: 72px; padding: 8px 10px; }
+    .day { font-size: 32px; }
+    .details h2 { font-size: 20px; }
+    .calendar { margin: 0 16px; padding: 14px 0 16px; }
+    .choices { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sub { display: none; }
+    .choice { min-height: 48px; padding: 6px 12px; }
+  }
+</style>

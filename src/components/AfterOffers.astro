@@ -1,0 +1,459 @@
+---
+// After a sign-up's follow-up questions: every offer the CRM has for this person, one after the other, then its
+// free call. Registers itself as `steps.offers`; MasterclassConfirmed runs it with the CRM's `offerKey`.
+// What is offered (product, discount, minutes, words, who sees it) is set up in the CRM on the series' page. The CRM
+// keeps the clock and refuses the price once it ends. Payment is Stripe's embedded form, inside the dialog.
+import '../styles/modal.css';
+import { t, type Lang } from '../i18n';
+import { site } from '../config';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const m = t(lang).masterclass;
+const c = m.call;
+const o = m.offer;
+const errors = Object.fromEntries(
+  Object.entries(o.errors).map(([code, text]) => [code, text.replace('{email}', site.email)]),
+);
+const words = {
+  off: o.off,
+  regularLabel: o.regularLabel,
+  priceLabel: o.priceLabel,
+  text: o.text,
+  free: o.free,
+  cta: o.cta,
+  done: o.done,
+  call: c,
+  zoneNote: o.zoneNote,
+  noTimes: o.noTimes.replace('{email}', site.email),
+  errors,
+};
+---
+<dialog
+  class="modal"
+  id="vh-offer"
+  aria-labelledby="vh-offer-title"
+  data-lang={lang}
+  data-words={JSON.stringify(words)}
+>
+  <div class="head">
+    <span class="eyebrow" data-eyebrow><span class="gift" aria-hidden="true">🎁</span>{o.eyebrow}</span>
+    <h2 id="vh-offer-title" data-title></h2>
+    <p class="price">
+      <s class="was"><span class="visually-hidden">{o.regularLabel} </span><span data-usual></span></s>
+      <span class="now"><span class="visually-hidden">{o.priceLabel} </span><span data-price></span></span>
+      <span class="off" data-off></span>
+    </p>
+
+    <p class="timer" role="timer" aria-live="off" data-timer>
+      <span class="timer-label">{o.timerLabel}</span>
+      <span class="timer-time" data-time>--:--</span>
+    </p>
+  </div>
+
+  <div class="chosen" data-chosen hidden>
+    <p><strong data-chosen-main></strong><span data-chosen-sub></span></p>
+    <button class="skip" type="button" data-back data-change>{o.change}</button>
+  </div>
+
+  <p class="error" role="alert" data-error hidden></p>
+
+  <div data-panel="offer">
+    <p class="pitch" data-text></p>
+    <button class="btn btn--marked" type="button" data-buy></button>
+    <button class="skip" type="button" data-close>{o.skip}</button>
+  </div>
+
+  <div data-panel="times" hidden>
+    <h3>{o.pickTime}</h3>
+    <p data-pitch></p>
+    <p class="note" data-zone></p>
+    <div class="slots"><div class="slots-in" data-slots></div></div>
+    <button class="skip" type="button" data-back data-times-back>{o.back}</button>
+    <button class="skip" type="button" data-close data-times-skip>{o.skip}</button>
+  </div>
+
+  <div data-panel="cohorts" hidden>
+    <h3>{o.pickCohort}</h3>
+    <div class="slots"><div class="slots-in" data-cohorts></div></div>
+    <button class="skip" type="button" data-back>{o.back}</button>
+  </div>
+
+  <!-- Not a <form>: Google's tag counts form submissions, and this isn't a sign-up. -->
+  <div data-panel="questions" hidden>
+    <div data-questions></div>
+    <button class="btn" type="button" data-book>{c.book}</button>
+  </div>
+
+  <div data-panel="loading" hidden>
+    <p class="note">{o.loading}</p>
+  </div>
+
+  <div data-panel="pay" hidden>
+    <div class="checkout" id="vh-checkout"></div>
+    <button class="skip" type="button" data-back data-pay-back>{o.back}</button>
+  </div>
+
+  <div data-panel="done" hidden>
+    <span class="check" aria-hidden="true"></span>
+    <p class="expired" data-done></p>
+    <button class="btn btn--ghost" type="button" data-close>{o.close}</button>
+  </div>
+
+  <div data-panel="ended" hidden>
+    <p class="expired">{o.expired}</p>
+    <button class="btn btn--ghost" type="button" data-close>{o.close}</button>
+  </div>
+</dialog>
+
+<script>
+  import { steps } from '../lib/afterSignup';
+  import { crm, type CrmPath } from '../lib/crm';
+  import { updateSignedUp } from '../lib/signedUp';
+  import { drawQuestion, readAnswers, type CallQuestion } from '../lib/callQuestions';
+
+  type Kind = 'package' | 'program' | 'course';
+  interface Offer {
+    id: string; kind: Kind; title: string; usualCents: number; offerCents: number; percentOff: number; isFree: boolean;
+    currency: string; endsAt: string; state: 'live' | 'ended';
+    copy?: { title: string | null; description: string | null; buttonText: string | null }; // the series' own words
+    cohorts?: { id: string; label: string; startsAt: string }[]; // startsAt: YYYY-MM-DD
+  }
+  interface Call {
+    title: string; length: string; questions: CallQuestion[]; words: { title: string; pitch: string; booked: string };
+  }
+  interface Words {
+    off: string; regularLabel: string; priceLabel: string; text: string; free: string; done: string; cta: Record<Kind, string>;
+    zoneNote: string; noTimes: string; errors: Record<string, string>;
+    call: { title: string; pitch: string; pitchPlain: string; booked: string; yes: string; no: string };
+  }
+  interface Chosen { main: string; sub?: string }
+  interface StripeCheckout { mount(el: string | HTMLElement): void; destroy(): void }
+  interface StripeLike {
+    initEmbeddedCheckout(o: { clientSecret: string; onComplete?: () => void }): Promise<StripeCheckout>;
+  }
+  type StripeFactory = (key: string, opts?: { stripeAccount?: string }) => StripeLike;
+
+  const dialog = document.getElementById('vh-offer') as HTMLDialogElement;
+  const words: Words = JSON.parse(dialog.dataset.words!);
+  const lang = dialog.dataset.lang || 'es';
+  const $ = <T extends HTMLElement>(sel: string) => dialog.querySelector<T>(sel)!;
+  let offerKey = '';
+  let offer: Offer | null = null; // what is on screen: an offer…
+  let call: Call | null = null; // …or the free call
+  let bought = false;
+  let tick: number | undefined;
+  let checkout: StripeCheckout | null = null;
+  let back = 'offer'; // the panel to return to from the payment form
+  let chosen: Chosen | null = null; // the time or group picked, shown while paying
+  let choice: Record<string, string> = {}; // the call's time, kept while its questions are answered
+
+  const post = (path: CrmPath, body: Record<string, unknown> = {}) =>
+    crm(path, { offerKey, ...body }).catch(() => ({ ok: false, error: 'generic' }) as Awaited<ReturnType<typeof crm>>);
+
+  // Everything the CRM has for this person: its offers in a row, then, if nothing was bought, its free call.
+  // Turning one down, or closing it once its time is up, is told to the CRM, which answers with the next.
+  steps.offers = async (key, ready) => {
+    offerKey = key;
+    offer = call = null;
+    bought = false;
+    waiting();
+    await ready;
+    let next: Offer | null = (await post('offer')).offer ?? null;
+    const seen = new Set<string>();
+    while (next && !seen.has(next.id)) {
+      seen.add(next.id);
+      // One whose time was already up is never shown: only someone who watched the clock reach zero sees "ended".
+      const live = next.state === 'live' && new Date(next.endsAt).getTime() > Date.now();
+      if (live) await present(next);
+      if (bought) return;
+      next = (await post('offer/decline', { offerId: next.id })).offer ?? null;
+    }
+    offer = null;
+    call = (await post('call')).call ?? null;
+    if (call) await presentCall(call);
+    else if (dialog.open) dialog.close();
+  };
+
+  const open = () => { if (!dialog.open) dialog.showModal(); };
+
+  const closed = () => new Promise<void>((resolve) => {
+    dialog.addEventListener('close', () => { clearInterval(tick); closeCheckout(); resolve(); }, { once: true });
+  });
+
+  // From the questions to the first offer the dialog is already up, saying it is loading.
+  function waiting() {
+    chosen = null;
+    show('loading');
+    $('.head').hidden = true;
+    open();
+  }
+
+  const money = (cents: number) =>
+    new Intl.NumberFormat(lang === 'es' ? 'es-MX' : 'en-CA', {
+      style: 'currency', currency: offer!.currency, currencyDisplay: 'narrowSymbol',
+      minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: cents % 100 ? 2 : 0,
+    })
+      .format(cents / 100);
+
+  function show(panel: string) {
+    dialog.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== panel; });
+    const over = panel === 'ended' || panel === 'done';
+    $('.head').hidden = false;
+    $('[data-eyebrow]').hidden = !offer;
+    $('[data-timer]').hidden = over || !offer;
+    $('.price').hidden = over || !offer;
+    // Past the pitch, the price and clock shrink to one line so the times (or the payment form) get the room.
+    dialog.classList.toggle('modal--booking', Boolean(offer || call) && panel !== 'offer' && !over);
+    $('[data-chosen]').hidden = !chosen || !['pay', 'loading', 'questions'].includes(panel);
+    // "Change" sits next to the choice; "Back" is for when there was nothing to choose from.
+    const canChange = back !== 'offer';
+    $('[data-change]').hidden = !(panel === 'questions' || (panel === 'pay' && canChange));
+    $('[data-pay-back]').hidden = Boolean(chosen) && canChange;
+    // The call opens on its times: there is no pitch to go back to, only a way out.
+    $('[data-times-back]').hidden = !offer;
+    $('[data-times-skip]').hidden = Boolean(offer);
+    $('[data-pitch]').hidden = Boolean(offer);
+    dialog.classList.toggle('modal--wide', panel === 'pay');
+    hideError();
+  }
+  function showError(code: string) {
+    const el = $('[data-error]');
+    el.textContent = words.errors[code] || words.errors.generic;
+    el.hidden = false;
+  }
+  function hideError() { $('[data-error]').hidden = true; }
+
+  function closeCheckout() { checkout?.destroy(); checkout = null; }
+
+  function ended() {
+    clearInterval(tick);
+    closeCheckout();
+    show('ended');
+    $<HTMLButtonElement>('[data-panel="ended"] [data-close]').focus();
+  }
+
+  function done(text: string) {
+    clearInterval(tick);
+    closeCheckout();
+    bought = true;
+    updateSignedUp({ offerKey: undefined }); // nothing more to offer, even if the page is reloaded now
+    $('[data-done]').textContent = text;
+    show('done');
+    $<HTMLButtonElement>('[data-panel="done"] [data-close]').focus();
+  }
+
+  function startClock() {
+    clearInterval(tick);
+    const end = new Date(offer!.endsAt).getTime();
+    const time = $('[data-time]');
+    const render = () => {
+      const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      time.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+      if (left === 0) ended();
+    };
+    tick = window.setInterval(render, 1000);
+    render();
+  }
+
+  function present(next: Offer) {
+    offer = next;
+    chosen = null;
+    const discounted = !offer.isFree && offer.offerCents < offer.usualCents;
+    $('[data-title]').textContent = offer.copy?.title || offer.title;
+    $('.was').hidden = !discounted;
+    $('[data-off]').hidden = !discounted;
+    $('[data-usual]').textContent = money(offer.usualCents);
+    $('[data-price]').textContent = offer.isFree ? words.free : money(offer.offerCents);
+    $('[data-off]').textContent = words.off.replace('{percent}', String(offer.percentOff));
+    $('[data-text]').textContent = offer.copy?.description || words.text;
+    $('[data-buy]').textContent = offer.copy?.buttonText || words.cta[offer.kind];
+    show('offer');
+    open();
+    $('[data-buy]').focus();
+    const over = closed();
+    startClock();
+    return over;
+  }
+
+  // A call's words come from the CRM. Left blank there, it sends its own English defaults: this page has better ones.
+  async function presentCall(next: Call) {
+    const minutes = next.length.match(/\d+/)?.[0];
+    const own = (text: string, standard: string, ours: string) => (text && text !== standard ? text : ours);
+    $('[data-title]').textContent = own(next.words.title, 'Want to talk it through?', words.call.title);
+    $('[data-pitch]').textContent = own(next.words.pitch, `Book a free ${next.length}. Pick a time that works for you.`,
+      minutes ? words.call.pitch.replace('{minutes}', minutes) : words.call.pitchPlain);
+    open();
+    const over = closed();
+    await showTimes();
+    return over;
+  }
+
+  function button(label: string, onClick: () => void, sub?: string) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'slot';
+    b.textContent = label;
+    if (sub) {
+      const s = document.createElement('span');
+      s.textContent = sub;
+      b.append(s);
+    }
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  async function showTimes() {
+    chosen = null;
+    show('loading');
+    const reply = await post(call ? 'call/times' : 'offer/times');
+    if (!dialog.open) return; // left while it loaded
+    if (reply.error === 'offer_ended') return ended();
+    if (!reply.ok) {
+      if (call) return dialog.close(); // an extra, not worth an error message
+      show('offer');
+      return showError('generic');
+    }
+
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    $('[data-zone]').textContent = words.zoneNote.replace('{zone}', zone);
+    const list = $('[data-slots]');
+    list.replaceChildren();
+    const slots: { startsAt: string }[] = reply.slots || [];
+    if (!slots.length) {
+      const p = document.createElement('p');
+      p.className = 'note';
+      p.textContent = words.noTimes;
+      list.append(p);
+    }
+    const day = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' });
+    const hour = new Intl.DateTimeFormat(lang, { hour: 'numeric', minute: '2-digit' });
+    const full = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+    let current = '';
+    let row: HTMLDivElement | null = null;
+    for (const { startsAt } of slots) {
+      const at = new Date(startsAt);
+      const label = day.format(at);
+      if (label !== current) {
+        current = label;
+        const h = document.createElement('h4');
+        h.textContent = label;
+        row = document.createElement('div');
+        row.className = 'slot-row';
+        list.append(h, row);
+      }
+      const pick = () => {
+        const picked = { main: full.format(at), sub: zone };
+        return call ? pickCallTime({ startsAt, timezone: zone }, picked) : pay({ startsAt, timezone: zone }, picked);
+      };
+      row!.append(button(hour.format(at), pick));
+    }
+    show('times');
+  }
+
+  function setChosen(picked: Chosen | null) {
+    chosen = picked;
+    $('[data-chosen-main]').textContent = picked?.main || '';
+    $('[data-chosen-sub]').textContent = picked?.sub || '';
+  }
+
+  function pickCallTime(time: Record<string, string>, picked: Chosen) {
+    choice = time;
+    setChosen(picked);
+    $('[data-questions]').replaceChildren(...call!.questions.map((q) => drawQuestion(q, words.call, lang)));
+    show('questions');
+    $('[data-book]').focus();
+  }
+
+  async function book() {
+    const box = $('[data-questions]');
+    const fields = [...box.querySelectorAll<HTMLInputElement>('input, select, textarea')];
+    if (!fields.every((field) => field.reportValidity())) return;
+    show('loading');
+    const reply = await post('call/book', { ...choice, answers: readAnswers(box, call!.questions) });
+    if (reply.ok) {
+      const booked = call!.words.booked;
+      return done(booked && booked !== "You're booked!" ? booked : words.call.booked);
+    }
+    if (reply.error === 'slot_taken') return showTimes().then(() => showError('slot_taken'));
+    show('questions');
+    showError(reply.error || 'generic');
+  }
+
+  // A cohort starts on a calendar day (YYYY-MM-DD): read it as that day, never as UTC midnight,
+  // which shows the day before anywhere west of Greenwich.
+  const calendarDay = (iso: string) => {
+    const [y, mo, d] = iso.slice(0, 10).split('-').map(Number);
+    return new Date(y, mo - 1, d);
+  };
+
+  function showCohorts() {
+    const cohorts = offer!.cohorts || [];
+    const date = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+    const starts = (ch: { startsAt: string }) => (ch.startsAt ? date.format(calendarDay(ch.startsAt)) : undefined);
+    const choose = (ch: { id: string; label: string; startsAt: string }) =>
+      pay({ cohortId: ch.id }, { main: ch.label, sub: starts(ch) });
+    if (cohorts.length === 1) return choose(cohorts[0]);
+    const list = $('[data-cohorts]');
+    list.replaceChildren(...cohorts.map((ch) =>
+      button(ch.label, () => choose(ch), starts(ch))));
+    show('cohorts');
+  }
+
+  let stripeLoading: Promise<StripeFactory> | null = null;
+  function loadStripe(): Promise<StripeFactory> {
+    const w = window as unknown as { Stripe?: StripeFactory };
+    if (w.Stripe) return Promise.resolve(w.Stripe);
+    stripeLoading ??= new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://js.stripe.com/v3/';
+      s.onload = () => (w.Stripe ? resolve(w.Stripe) : reject(new Error('stripe')));
+      s.onerror = () => { stripeLoading = null; reject(new Error('stripe')); };
+      document.head.append(s);
+    });
+    return stripeLoading;
+  }
+
+  async function pay(what: Record<string, string>, picked: Chosen | null = null) {
+    const from = dialog.querySelector<HTMLElement>('[data-panel]:not([hidden])')?.dataset.panel || 'offer';
+    back = from === 'loading' ? 'offer' : from;
+    setChosen(picked);
+    show('loading');
+    const reply = await post('offer/checkout', what);
+    if (!dialog.open) return;
+    if (reply.error === 'offer_ended') return ended();
+    if (!reply.ok) {
+      if (reply.error === 'slot_taken') return showTimes().then(() => showError('slot_taken'));
+      show(back);
+      return showError(reply.error || 'generic');
+    }
+    if (reply.booked) return done(words.done); // free: booked at once, nothing to pay
+    try {
+      const Stripe = await loadStripe();
+      const stripe = Stripe(reply.stripe.publishableKey, reply.stripe.stripeAccount ? { stripeAccount: reply.stripe.stripeAccount } : undefined);
+      closeCheckout();
+      show('pay');
+      checkout = await stripe.initEmbeddedCheckout({
+        clientSecret: reply.clientSecret,
+        onComplete: () => done(words.done),
+      });
+      checkout.mount('#vh-checkout');
+    } catch {
+      show(back);
+      showError('generic');
+    }
+  }
+
+  $('[data-buy]').addEventListener('click', () => {
+    if (offer!.kind === 'package') return showTimes();
+    if (offer!.kind === 'program') return showCohorts();
+    return pay({});
+  });
+  $('[data-book]').addEventListener('click', book);
+  dialog.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => {
+    if (call) return showTimes();
+    const inPay = !$('[data-panel="pay"]').hidden;
+    closeCheckout();
+    show(inPay ? back : 'offer');
+  }));
+  dialog.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+</script>

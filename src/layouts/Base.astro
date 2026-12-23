@@ -13,8 +13,9 @@ interface Props {
   description: string;
   image?: string;
   noindex?: boolean;
+  bareHeader?: boolean;
 }
-const { lang, route, title, description, image = '/images/dianeris-portrait.webp', noindex = false } = Astro.props;
+const { lang, route, title, description, image = '/images/dianeris-portrait.webp', noindex = false, bareHeader = false } = Astro.props;
 const alt = otherLang(lang);
 const canonical = new URL(routes[route][lang], site.url).href;
 const altHref = new URL(routes[route][alt], site.url).href;
@@ -79,7 +80,7 @@ const esHref = new URL(routes[route].es, site.url).href;
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
     <a class="skip-link" href="#main">{lang === 'es' ? 'Saltar al contenido' : 'Skip to content'}</a>
-    <Header lang={lang} route={route} />
+    <Header lang={lang} route={route} bare={bareHeader} />
     <main id="main">
       <slot />
     </main>

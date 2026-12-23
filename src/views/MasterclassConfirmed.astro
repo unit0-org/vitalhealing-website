@@ -1,48 +1,110 @@
 ---
-// Where a masterclass sign-up ends: "you're in", the date, and confetti. Not indexed; reached from RegisterThanks.
+// Where a masterclass sign-up lands. Modelled on the Execution Lab's: the follow-up questions open over the page,
+// then the CRM's offers, and behind them the confirmation: "you're in", the ticket, the calendars. Not indexed.
+// Opened without a sign-up (a bookmark, the email, Twilio's reviewer), it is just the confirmation; its reminders
+// button, or #recordatorios / #reminders in the address, opens the questions.
 import Base from '../layouts/Base.astro';
-import MasterclassWhen from '../components/MasterclassWhen.astro';
+import AfterOffers from '../components/AfterOffers.astro';
+import FollowUp from '../components/FollowUp.astro';
+import MasterclassTicket from '../components/MasterclassTicket.astro';
 import { t, path, type Lang } from '../i18n';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const d = t(lang);
-const h = d.masterclass.hero;
 const c = d.masterclass.confirmedPage;
 ---
 <Base lang={lang} route="masterclassConfirmed" title={d.meta.masterclassConfirmed.title} description={d.meta.masterclassConfirmed.description} noindex>
   <section class="confirmed">
     <div class="container inner">
-      <span class="check" aria-hidden="true"></span>
+      <span class="pill"><span class="pill-tick" aria-hidden="true"></span>{c.pill}</span>
       <h1>{c.titleStart} <mark class="mark">{c.titleMark}</mark>{c.titleEnd}</h1>
-      <p class="lede">{c.text}</p>
-      <dl class="ticket">
-        <div><dt>{h.dateLabel}</dt><dd><MasterclassWhen lang={lang} /></dd></div>
-        <div><dt>{h.formatLabel}</dt><dd>{h.format}</dd></div>
-      </dl>
-      <p class="spam">{c.spam}</p>
-      <a class="btn btn--ghost" href={path('home', lang)}>{c.cta}</a>
+      <MasterclassTicket lang={lang} />
+      <p class="sent"><span data-sent data-to={c.sentTo}>{c.sent}</span> {c.spam}</p>
+      <p class="more">
+        <button class="link" type="button" data-remind>{c.remind}</button>
+        <a href={path('home', lang)}>{c.cta}</a>
+      </p>
+      <p class="notice" role="status" data-notice hidden><span data-notice-text data-saved={c.saved} data-failed={c.failed}></span> <button class="link" type="button" data-retry>{c.retry}</button></p>
     </div>
   </section>
+  <FollowUp lang={lang} />
+  <AfterOffers lang={lang} />
 </Base>
 
 <script>
+  import { steps } from '../lib/afterSignup';
+  import { registrationDone } from '../lib/registrationEvents';
+  import { signedUp, updateSignedUp } from '../lib/signedUp';
   import { throwConfetti } from '../lib/throwConfetti';
-  throwConfetti();
+
+  const notice = document.querySelector<HTMLElement>('[data-notice]')!;
+  const noticeText = document.querySelector<HTMLElement>('[data-notice-text]')!;
+  const retry = document.querySelector<HTMLButtonElement>('[data-retry]')!;
+  const say = (text: string, canRetry: boolean) => {
+    noticeText.textContent = text;
+    retry.hidden = !canRetry;
+    notice.hidden = false;
+  };
+
+  let save: Awaited<ReturnType<NonNullable<typeof steps.followUp>>> = null;
+  // Saves behind whatever is on screen. A failure is always said; a success only when nothing else follows.
+  async function send(sayDone: boolean) {
+    const reply = await save!();
+    if (!reply?.ok) say(noticeText.dataset.failed!, true);
+    else if (sayDone) say(noticeText.dataset.saved!, false);
+    return reply;
+  }
+
+  // The questions, then whatever the CRM offers this sign-up.
+  async function run(ask: boolean, open = false) {
+    const who = signedUp();
+    notice.hidden = true;
+    save = null;
+    if (ask) {
+      save = await steps.followUp!(who);
+      updateSignedUp({ asked: true });
+    }
+    const saved = save && send(open);
+    // Someone new to the CRM gets their key only now, with the answers.
+    const key = who?.offerKey ?? (who ? undefined : (await saved)?.offerKey);
+    if (key) {
+      // The CRM may choose the offer by the answers, so they go first, but nobody waits long for them.
+      const ready = saved && Promise.race([saved, new Promise((resolve) => setTimeout(resolve, 5000))]);
+      await steps.offers!(key, ready);
+      updateSignedUp({ offerKey: undefined });
+    }
+  }
+
+  // Every component has registered its step by the time the page's scripts have all run.
+  document.addEventListener('DOMContentLoaded', async () => {
+    const who = signedUp();
+    if (who) {
+      const sent = document.querySelector<HTMLElement>('[data-sent]')!;
+      sent.textContent = `${sent.dataset.to} ${who.email}.`;
+      if (!who.counted) {
+        registrationDone();
+        updateSignedUp({ counted: true });
+      }
+    }
+    const asked = ['#recordatorios', '#reminders'].includes(location.hash);
+    if (asked || (who && (!who.asked || who.offerKey))) await run(asked || !who?.asked);
+    throwConfetti();
+  });
+
+  document.querySelector('[data-remind]')!.addEventListener('click', () => run(true, true));
+  retry.addEventListener('click', () => { notice.hidden = true; send(true); });
 </script>
 
 <style>
-  .confirmed { min-height: calc(100svh - 74px); display: flex; align-items: center; padding-block: var(--space-4); }
-  .inner { max-width: 720px; text-align: center; }
-  .check { position: relative; display: block; width: 72px; height: 72px; margin: 0 auto var(--space-3); border-radius: 50%; background: var(--sage); }
-  .check::after { content: ''; position: absolute; left: 28px; top: 18px; width: 15px; height: 28px; border: solid var(--forest); border-width: 0 3px 3px 0; transform: rotate(45deg); }
-  h1 { font-size: clamp(32px, 5vw, 48px); }
-  .lede { max-width: 30em; margin: 0 auto; }
-  .ticket {
-    display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: var(--space-3) 0; padding: var(--space-3);
-    border-radius: var(--radius-md); background: var(--forest); color: var(--white); text-align: left;
-  }
-  .ticket dt { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--leaf); }
-  .ticket dd { margin: 4px 0 0; font-size: 18px; line-height: 1.5; }
-  .spam { margin: 0 0 40px; font-size: 15px; line-height: 24px; }
-  @media (max-width: 600px) { .ticket { grid-template-columns: 1fr; gap: var(--space-2); } }
+  .confirmed { min-height: calc(100svh - 74px); padding-block: clamp(32px, 6vh, 72px) var(--space-4); }
+  .inner { max-width: 960px; }
+  h1 { font-size: clamp(34px, 5vw, 52px); margin: 14px 0 var(--space-3); }
+  .sent { margin: var(--space-2) 0 var(--space-1); font-size: 16px; line-height: 24px; text-align: center; overflow-wrap: anywhere; }
+  .more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-3); margin: 0; font-size: 16px; }
+  .more a, .link { display: inline-flex; align-items: center; min-height: 44px; }
+  .link { padding: 0; border: 0; background: none; font: inherit; color: var(--leaf-deep); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .link:hover { color: var(--forest); }
+  .notice { position: fixed; left: 50%; bottom: var(--space-2); transform: translateX(-50%); width: max-content; max-width: 92vw; margin: 0; padding: 6px 18px; border-radius: var(--radius-sm); border: 2px solid var(--leaf-deep); background: var(--sage); color: var(--forest); font-size: 16px; line-height: 24px; }
+  .notice:has(.link[hidden]) { padding-block: 14px; }
+  .notice[hidden], .link[hidden] { display: none; }
 </style>

@@ -1,11 +1,11 @@
 ---
 import { t, path, type Lang } from '../i18n';
 import { masterclass, site } from '../config';
-import RegisterThanks from './RegisterThanks.astro';
+import MasterclassCountdown from './MasterclassCountdown.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const f = t(lang).masterclass.form;
-const connected = Boolean(masterclass.formAction);
+const connected = Boolean(masterclass.crmApi);
 const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.email) };
 ---
 <form
@@ -13,15 +13,15 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
   id="register"
   method="post"
   data-connected={connected ? 'true' : 'false'}
-  data-endpoint={connected ? masterclass.formAction : undefined}
+  data-page={path('masterclassConfirmed', lang)}
   data-email={site.email}
   data-subject={f.mailtoSubject}
   data-body={f.mailtoBody}
   data-sending={f.sending}
-  data-success={f.success}
   data-errors={JSON.stringify(errors)}
 >
   <h2 class="title">{f.title}</h2>
+  <MasterclassCountdown lang={lang} />
   <input type="hidden" name="language" value={lang} />
   <input type="hidden" name="source" value="website-masterclass" />
   <div class="row">
@@ -38,32 +38,9 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
     <span>{f.email}</span>
     <input name="email" type="email" autocomplete="email" required />
   </label>
-  <label>
-    <span>{f.phone}</span>
-    <input name="phone" type="tel" autocomplete="tel" inputmode="tel" required />
-  </label>
-  {connected && (
-    <>
-      <div class="check">
-        <input id="sms_consent" name="sms_consent" type="checkbox" value="1" />
-        <label for="sms_consent" class="check__text">
-          <span data-wording="sms_consent_wording">{f.smsConsent}</span>
-        </label>
-        <span class="check__links">
-          <a href={masterclass.smsTermsUrl} target="_blank" rel="noopener">{f.smsTerms}</a> · <a href={masterclass.smsPrivacyUrl} target="_blank" rel="noopener">{f.smsPrivacy}</a>
-        </span>
-      </div>
-      <div class="check">
-        <input id="whatsapp_consent" name="whatsapp_consent" type="checkbox" value="1" />
-        <label for="whatsapp_consent" class="check__text">
-          <span data-wording="whatsapp_consent_wording">{f.whatsappConsent}</span>
-        </label>
-      </div>
-    </>
-  )}
   <!-- Honeypot: hidden from people, bots fill it in. -->
   <input class="hp" name="company" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" />
-  <button class="btn btn--marked" type="submit">{f.submit}</button>
+  <button class="btn btn--marked" type="submit" disabled>{f.submit}</button>
   <p class="status" role="status" aria-live="polite" hidden></p>
   <p class="fine">
     <span data-wording="consent_wording">{f.consent}</span> <a href={path('privacy', lang)}>{f.privacy}</a>.
@@ -71,14 +48,15 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
   </p>
 </form>
 
-<RegisterThanks lang={lang} />
-
 <script>
   import { adTouch } from '../lib/adTouch';
+  import { crm } from '../lib/crm';
+  import { keepSignedUp } from '../lib/signedUp';
+  import { measureRegistration, registrationDone } from '../lib/registrationEvents';
 
   const openMailto = (form: HTMLFormElement) => {
     const data = new FormData(form);
-    const body = `${form.dataset.body}\n\n${data.get('first_name')} ${data.get('last_name')}\n${data.get('email')}\n${data.get('phone')}`;
+    const body = `${form.dataset.body}\n\n${data.get('first_name')} ${data.get('last_name')}\n${data.get('email')}`;
     location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(form.dataset.subject!)}&body=${encodeURIComponent(body)}`;
   };
 
@@ -86,9 +64,20 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
     const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     const status = form.querySelector<HTMLParagraphElement>('.status')!;
     const errors: Record<string, string> = JSON.parse(form.dataset.errors || '{}');
-    const show = (msg: string, ok = false) => {
+    const measure = measureRegistration(form);
+    // The button wakes up once every field has something in it, and sleeps while a sign-up is on its way.
+    const required = [...form.querySelectorAll<HTMLInputElement>('input[required]')];
+    let sending = false;
+    const refresh = () => { button.disabled = sending || required.some((field) => !field.value.trim()); };
+    form.addEventListener('input', refresh);
+    form.addEventListener('change', refresh);
+    const label = button.textContent;
+    const wake = () => { sending = false; button.textContent = label; refresh(); };
+    // The browser may have put the fields back (reload, back button) without telling anyone.
+    window.addEventListener('pageshow', wake);
+    refresh();
+    const show = (msg: string) => {
       status.textContent = msg;
-      status.dataset.ok = ok ? 'true' : 'false';
       status.hidden = false;
     };
 
@@ -96,6 +85,7 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
       e.preventDefault();
       // No endpoint configured: open a pre-filled email to Dianeris so no sign-up is lost.
       if (form.dataset.connected !== 'true') return openMailto(form);
+      measure.submitted();
 
       const wording: Record<string, string> = {};
       form.querySelectorAll<HTMLElement>('[data-wording]').forEach((el) => {
@@ -110,31 +100,31 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
         ...wording,
       };
 
-      const label = button.textContent;
-      button.disabled = true;
+      sending = true;
+      refresh();
       button.textContent = form.dataset.sending!;
       status.hidden = true;
       try {
-        const res = await fetch(form.dataset.endpoint!, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-        const reply = await res.json().catch(() => ({}));
-        if (reply.ok) {
-          const firstName = String(new FormData(form).get('first_name') || '').trim();
-          form.reset();
-          show(form.dataset.success!, true);
-          // RegisterThanks shows "you're confirmed", then the CRM's offer when the reply carries a key, then the confirmation page.
-          document.dispatchEvent(new CustomEvent('vh:registered', { detail: { offerKey: reply.offerKey, firstName } }));
-        } else {
-          show(errors[reply.error] || errors.generic);
+        const reply = await crm('register', body);
+        if (!reply.ok) {
+          measure.error(reply.error);
+          show(errors[reply.error ?? ''] || errors.generic);
+          return wake();
         }
+        // The confirmation page takes it from here: follow-up questions, then the CRM's offers for this key.
+        const sent = new FormData(form);
+        const kept = keepSignedUp({
+          first_name: String(sent.get('first_name')).trim(),
+          email: String(sent.get('email')).trim(),
+          offerKey: reply.offerKey,
+        });
+        if (!kept) registrationDone();
+        form.reset();
+        location.assign(form.dataset.page!);
       } catch {
+        measure.error('network');
         show(errors.generic);
-      } finally {
-        button.disabled = false;
-        button.textContent = label;
+        wake();
       }
     });
   });
@@ -148,15 +138,10 @@ const errors = { ...f.errors, generic: f.errors.generic.replace('{email}', site.
   label { display: grid; gap: 6px; font-size: 15px; font-weight: 700; color: var(--forest); }
   input { font: 400 17px/1.4 var(--font-sans); color: var(--forest); padding: 10px 14px; min-height: 46px; border: 2px solid var(--slate); border-radius: var(--radius-sm); background: var(--white); width: 100%; }
   input:focus-visible { outline: 3px solid var(--leaf); outline-offset: 1px; border-color: var(--forest); }
-  .check { display: grid; grid-template-columns: 24px 1fr; column-gap: 12px; row-gap: 2px; align-items: start; }
-  .check input { width: 24px; height: 24px; min-height: 0; padding: 0; margin: 2px 0 0; accent-color: var(--forest); }
-  .check__text { display: block; font-size: 14px; line-height: 20px; font-weight: 400; color: var(--slate); cursor: pointer; }
-  .check__links { grid-column: 2; font-size: 13px; line-height: 19px; }
-  .check__links a { color: var(--leaf-deep); }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .btn { width: 100%; margin: 6px 0 var(--space-1); }
-  .btn:disabled { opacity: 0.7; cursor: progress; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn:disabled:hover { background: var(--forest); border-color: var(--forest); }
   .status { margin: 0; padding: 12px 14px; border-radius: var(--radius-sm); font-size: 15px; line-height: 22px; background: var(--cream); color: var(--forest); border-left: 3px solid var(--slate); }
-  .status[data-ok='true'] { background: var(--sage); border-left-color: var(--leaf-deep); }
   .fine { font-size: 13px; line-height: 19px; margin: 0; }
 </style>
