@@ -18,7 +18,8 @@ Inspiration: Megan Winter (meganwinter.com.au). Simple, direct, personal, warm.
 - **CTAs:** short, active, benefit-led. "Save your free spot", "Book your free call", "A little about me". Never "Submit" or "Click here".
 - **No medical claims.** Say "helps calm", "quiet", "support". Never "cure", "treat", "heal [a disease]", "guaranteed". Keep the educational disclaimer in the footer.
 - **No fear, no urgency tricks, no piles of exclamation marks, no decorative emoji.**
-  - **Exception: the post-registration offer** (`src/components/RegisterThanks.astro`, approved 2026-11-25, moved to the CRM 2026-12-04). After the masterclass sign-up, a modal offers one of Dianeris's products at a discount with a visible countdown. The product, the discount and the minutes are set up in the CRM, on the series' page. The countdown must stay honest: the CRM keeps the clock, nothing restarts it, and the CRM refuses the price once it reaches zero. Always keep the "No, thanks" skip. Don't add countdowns anywhere else.
+  - **Exception: the post-registration offer** (`src/components/AfterOffers.astro`, approved 2026-11-25, moved to the CRM 2026-12-04). After the masterclass sign-up and its follow-up questions, a modal offers one of Dianeris's products at a discount with a visible countdown. The product, the discount and the minutes are set up in the CRM, on the series' page. The countdown must stay honest: the CRM keeps the clock, nothing restarts it, and the CRM refuses the price once it reaches zero. Always keep the "No, thanks" skip.
+  - **Exception: the masterclass hero** (`src/components/MasterclassCountdown.astro`, approved 2026-12-23). It counts down to the event's real start, read from the CRM. It never restarts, and it disappears when there is no upcoming date. Don't add countdowns anywhere else.
 - **Testimonials:** real words from real clients only, lightly edited for length and grammar, never changed in meaning. Name and show only clients who agreed to it (name and photo, confirmed 2026-12-22: Dulce López, Adriana Valencia, Diansy Cruz). Photos live in `public/images/clients/`. Anyone else is "Participant · Hormone Reset program". Never pair a stock photo with a testimonial.
 
 ## 2. Bilingual
@@ -47,10 +48,10 @@ Inspiration: Megan Winter (meganwinter.com.au). Simple, direct, personal, warm.
 - **Shape:** photos and the forest name band are square (`--radius-none`); cards and panels use `--radius-md`; buttons `--radius-sm`. Separate sections with background changes or a 2–3px `sage` rule, not shadows.
 - **Rhythm:** alternate section backgrounds (cream → white → forest → sage) so each section reads as its own block.
 - **No labels on photos.** The hero photo of Dianeris carries no name tag.
-- **Header:** logo, page links and the ES/EN switch only. No CTA button in the header; the calls to action live in the page sections.
+- **Header:** logo, page links and the ES/EN switch only. No CTA button in the header; the calls to action live in the page sections. **Exception:** the masterclass page (`bareHeader`, approved 2026-12-23) shows only the logo and the switch, so its one job is the sign-up.
 - **Hero:** must fit the first screen (photo height follows the viewport) on desktop.
 - **Confetti:** only on the masterclass confirmation page (`src/views/MasterclassConfirmed.astro`), in the brand greens.
-- **Masterclass form:** first name, last name, email and phone, all required.
+- **Masterclass form:** first name, last name and email, all required, and nothing else (changed 2026-12-23). The sign-up lands on the confirmation page, which follows the Execution Lab's: first the follow-up questions one at a time (`src/components/FollowUp.astro`: phone with the text/WhatsApp consents, then two about her, which are also the series' questions in the CRM, matched by their Spanish text), all optional; then whatever the CRM offers (`AfterOffers.astro`); then the ticket and the calendars. Offers and the free call are set up in the CRM, never here.
 - **Testimonials** use the carousel (`src/components/Stories.astro`). A new one goes in `stories` in both `es.ts` and `en.ts`, and its photo path goes in the `photos` list in the same order.
 - **Photos:** real photos of Dianeris, her clients and spaces: natural light, outdoors, greenery, sage/cream/neutral tones. Until photos arrive, use `PhotoSlot` (the sage "Photo coming soon" frame), never stock people.
   - **Exception: AI illustrative photos on the program cards only** (`public/images/program-*.webp`, approved 2026-11-16). They show a type of person, never a named client. Never use them next to a testimonial, in a story, or as a photo of Dianeris. Replace them with real photos when they arrive.
@@ -63,7 +64,7 @@ Inspiration: Megan Winter (meganwinter.com.au). Simple, direct, personal, warm.
 |---|---|
 | Email, booking link, social links, credential URL | `src/config.ts` → `site` |
 | Masterclass date | The CRM: the next event of the `masterclass` series, read from its public feed (`src/config.ts` → `masterclass.seriesFeed`). Change the date in the CRM, not here. |
-| Masterclass form endpoint, fallback date | `src/config.ts` → `masterclass` |
+| CRM address (sign-up, offers, free call), fallback date | `src/config.ts` → `masterclass` |
 | All copy | `src/i18n/es.ts`, `src/i18n/en.ts` |
 | Routes / slugs | `src/i18n/routes.ts` |
 | Tokens and shared styles | `src/styles/global.css` |

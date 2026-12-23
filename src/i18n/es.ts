@@ -172,21 +172,25 @@ const es = {
   masterclass: {
     hero: {
       eyebrow: 'Masterclass gratuita · En línea',
-      title: 'Energía, calma y buen sueño en la peri y menopausia.',
-      sub: 'Te explico por qué ocurren los síntomas de la peri y menopausia y te enseño cuatro cambios simples, en alimentación, descanso, relación con la comida y calma, para que empieces a sentirte mejor desde la primera semana.',
+      titleStart: '¿Te despiertas a las',
+      titleMark: '3 de la madrugada',
+      titleEnd: '?',
+      sub: 'Cuatro cambios simples para dormir mejor en la peri y menopausia.',
+      hostName: 'Con Dianeris Posada',
+      hostRole: 'Coach de salud certificada',
       dateLabel: 'Fecha',
       dateTBA: 'Próxima fecha muy pronto. Regístrate y te aviso primero.',
       dateAt: '{date} a las {time}',
       eventTime: '{time} hora de {city}',
-      formatLabel: 'Formato',
       format: 'En vivo por Zoom · 45 min de clase + 15 min de preguntas · Gratis',
+      // Counts down to the CRM's own date, on the masterclass hero.
+      countdown: { label: 'Empieza en', days: 'días', hours: 'horas', minutes: 'min', seconds: 'seg' },
     },
     form: {
       title: 'Reserva tu lugar gratis',
       firstName: 'Nombre',
       lastName: 'Apellido',
       email: 'Correo electrónico',
-      phone: 'Teléfono',
       submit: 'Quiero mi lugar',
       consent: 'Al registrarte aceptas recibir correos de Vital Healing sobre la masterclass. Puedes darte de baja cuando quieras.',
       privacy: 'Política de privacidad',
@@ -194,11 +198,6 @@ const es = {
       mailtoBody: 'Hola Dianeris, quiero reservar mi lugar en la masterclass gratuita.',
       fallbackNote: 'Se abrirá tu correo con el mensaje listo para enviar.',
       sending: 'Enviando…',
-      smsConsent: 'Envíame recordatorios y novedades de Vital Healing por mensaje de texto. La frecuencia de los mensajes varía. Pueden aplicarse cargos por mensajes y datos. Responde STOP para darte de baja o HELP para ayuda.',
-      smsTerms: 'Términos',
-      smsPrivacy: 'Privacidad',
-      whatsappConsent: 'Envíame recordatorios y novedades de Vital Healing por WhatsApp. Responde STOP para darte de baja.',
-      success: '¡Listo! Tu lugar está reservado. Revisa tu correo: ahí te llega el enlace.',
       errors: {
         missing_fields: 'Completa todos los campos, por favor.',
         invalid_email: 'Revisa tu correo electrónico. Parece que tiene un error.',
@@ -207,19 +206,73 @@ const es = {
         generic: 'Algo falló. Inténtalo de nuevo o escríbeme a {email}.',
       },
     },
-    confirmed: {
-      title: 'Tu lugar está confirmado.',
-      text: 'Revisa tu correo: ahí te llegan el enlace y los detalles de la masterclass.',
-      cta: 'Continuar',
+    // After the sign-up, over the confirmation page: one question at a time, all optional.
+    followUp: {
+      saved: 'Lugar reservado',
+      title: 'Ayúdame a preparar tu clase',
+      progress: 'Pregunta {n} de {total}',
+      close: 'Cerrar',
+      skip: 'Saltar',
+      next: 'Continuar',
+      phoneTitle: '¿Cuál es tu teléfono?',
+      phoneHelp: 'Marca abajo si quieres que te recuerde la clase por mensaje.',
+      phone: 'Teléfono',
+      phoneFormat: 'Escribe solo números, por ejemplo +1 604 555 0100',
+      smsConsent: 'Envíame recordatorios y novedades de Vital Healing por mensaje de texto. La frecuencia de los mensajes varía. Pueden aplicarse cargos por mensajes y datos. Responde STOP para darte de baja o HELP para ayuda.',
+      smsTerms: 'Términos',
+      smsPrivacy: 'Privacidad',
+      whatsappConsent: 'Envíame recordatorios y novedades de Vital Healing por WhatsApp. Responde STOP para darte de baja.',
+      // These are the masterclass series' registration questions in the CRM, matched by their Spanish text (the page
+      // always sends the Spanish question and answer). Change the words here and there together: a question
+      // the CRM doesn't know is kept as a loose fact on the contact instead.
+      questions: [
+        {
+          text: '¿Qué te gustaría mejorar primero?',
+          options: ['Dormir mejor', 'Tener más energía', 'Calmar la ansiedad', 'Los antojos', 'Los calores', 'La memoria y la concentración'],
+        },
+        {
+          text: '¿En qué etapa estás?',
+          options: ['Perimenopausia', 'Menopausia', 'Después de la menopausia', 'No estoy segura'],
+        },
+      ],
+      whoTitle: '¿Quién eres?',
+    },
+    // The CRM's free call, after its offers. The CRM's own words win when the series has them.
+    call: {
+      title: '¿Quieres que hablemos?',
+      pitch: 'Reserva una llamada gratis de {minutes} minutos.',
+      pitchPlain: 'Reserva una llamada gratis.',
+      book: 'Reservar mi llamada',
+      booked: 'Listo. Tu llamada está reservada.',
+      yes: 'Sí',
+      no: 'No',
+    },
+    ticket: {
+      title: 'Duerme mejor en la peri y menopausia',
+      add: 'Agrégala a tu calendario',
+      browser: 'Se abre en el navegador',
+      work: 'Cuenta de trabajo o estudio',
+      personal: 'Cuenta personal',
+      other: 'Otro calendario',
+      file: 'Descarga un archivo .ics',
+      calendarTitle: 'Masterclass con Dianeris Posada',
+      calendarNote: 'El enlace para entrar está en tu correo de confirmación.',
     },
     // The page a sign-up ends on.
     confirmedPage: {
+      pill: 'Registro confirmado',
       titleStart: 'Tu lugar está',
       titleMark: 'reservado',
       titleEnd: '.',
-      text: 'Me alegra mucho que vengas. Revisa tu correo: ahí te llega el enlace para entrar.',
-      spam: '¿No ves el correo? Búscalo en spam o en promociones.',
+      sent: 'Te enviamos el enlace para entrar por correo.',
+      // Followed by their email.
+      sentTo: 'Te enviamos el enlace para entrar a',
+      spam: '¿No lo ves? Búscalo en spam o en promociones.',
+      remind: 'Quiero recordatorios por mensaje',
       cta: 'Volver al inicio',
+      saved: '¡Listo! Guardamos tus respuestas.',
+      failed: 'No pudimos guardar tus respuestas.',
+      retry: 'Intentar de nuevo',
     },
     // The offer after a sign-up. Product, discount and minutes are set up in the CRM (series page).
     offer: {
@@ -230,6 +283,7 @@ const es = {
       // Read by screen readers only, before the struck-through and the reward price.
       regularLabel: 'Precio normal:',
       priceLabel: 'tu precio:',
+      free: 'Gratis',
       timerLabel: 'La oferta termina en',
       cta: { package: 'Reservar mi sesión', program: 'Reservar mi lugar', course: 'Quiero el curso' },
       skip: 'No, gracias',
@@ -238,7 +292,6 @@ const es = {
       zoneNote: 'Horarios en tu zona horaria ({zone}).',
       noTimes: 'No hay horarios libres en estas semanas. Escríbele a Dianeris a {email}.',
       pickCohort: 'Elige tu grupo',
-      continue: 'Continuar',
       back: 'Volver',
       change: 'Cambiar',
       loading: 'Cargando…',
@@ -254,12 +307,12 @@ const es = {
     problem: {
       title: '¿Te suena?',
       items: [
-        'Te despiertas de madrugada y ya no vuelves a dormir.',
-        'Sientes ansiedad y no sabes de dónde viene.',
-        'Los antojos te ganan, sobre todo por la tarde y la noche.',
-        'Estás cansada aunque hayas dormido.',
-        'Olvidas palabras y te cuesta concentrarte.',
-        'Los calores llegan en el peor momento.',
+        'Te despiertas de **madrugada** y ya no vuelves a dormir.',
+        'Sientes **ansiedad** y no sabes de dónde viene.',
+        'Los **antojos** te ganan, sobre todo por la tarde y la noche.',
+        'Estás **cansada** aunque hayas dormido.',
+        '**Olvidas** palabras y te cuesta concentrarte.',
+        'Los **calores** llegan en el peor momento.',
       ],
       closeStart: 'Te dijeron que es “cosa de la edad”.',
       closeMark: 'Yo no estoy de acuerdo',
@@ -591,7 +644,7 @@ const es = {
 
   privacy: {
     title: 'Política de privacidad',
-    updated: 'Última actualización: 11 de diciembre de 2026',
+    updated: 'Última actualización: 23 de diciembre de 2026',
     sections: [
       {
         h: 'Quiénes somos',
@@ -599,7 +652,7 @@ const es = {
       },
       {
         h: 'Qué datos recogemos',
-        p: 'Los datos que tú nos das: por ejemplo, tu nombre, correo y teléfono cuando te registras en la masterclass o agendas una llamada. Si lo marcas al registrarte, también usamos tu teléfono para enviarte recordatorios por mensaje de texto o WhatsApp. Tu preferencia de idioma se guarda en tu navegador para recordar tu elección. Si llegas desde un anuncio o un enlace de campaña, tu navegador también guarda cuál fue durante 90 días, y lo recibimos cuando te registras. También usamos una etiqueta de Google, que explicamos más abajo.',
+        p: 'Los datos que tú nos das: por ejemplo, tu nombre, correo y teléfono cuando te registras en la masterclass o agendas una llamada. Si lo marcas después de registrarte, también usamos tu teléfono para enviarte recordatorios por mensaje de texto o WhatsApp. Después de registrarte puedes contarnos qué quieres mejorar y en qué etapa estás. Es opcional, y lo usamos para preparar la clase y conocerte mejor. Tu preferencia de idioma se guarda en tu navegador para recordar tu elección. Si llegas desde un anuncio o un enlace de campaña, tu navegador también guarda cuál fue durante 90 días, y lo recibimos cuando te registras. También usamos una etiqueta de Google, que explicamos más abajo.',
       },
       {
         h: 'Para qué los usamos',

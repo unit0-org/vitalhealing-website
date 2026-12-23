@@ -1,0 +1,48 @@
+---
+// Counts down to the masterclass, on the CRM's own date: it reads the date MasterclassWhen shows on the
+// same page and follows it when the CRM changes. Honest by design: no date, or one already past, shows nothing.
+import { t, type Lang } from '../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = t(lang).masterclass.hero.countdown;
+const units = ['days', 'hours', 'minutes', 'seconds'] as const;
+---
+<!-- Takes its space from the start and only fades in, so nothing below it moves. -->
+<div class="countdown" role="timer" aria-live="off" data-countdown>
+  <p class="label">{c.label}</p>
+  <div class="units">
+    {units.map((u) => <div class="unit"><span class="num" data-unit={u}>00</span><span class="word">{c[u]}</span></div>)}
+  </div>
+</div>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-countdown]');
+  const when = document.querySelector<HTMLElement>('[data-masterclass-when]');
+  if (box && when) {
+    const put = (unit: string, value: number) => {
+      box.querySelector(`[data-unit="${unit}"]`)!.textContent = String(value).padStart(2, '0');
+    };
+    const render = () => {
+      const left = Math.floor((new Date(when.dataset.start || '').getTime() - Date.now()) / 1000);
+      const live = left > 0; // false too when there is no date (NaN)
+      box.classList.toggle('on', live);
+      if (!live) return;
+      put('days', Math.floor(left / 86400));
+      put('hours', Math.floor(left / 3600) % 24);
+      put('minutes', Math.floor(left / 60) % 60);
+      put('seconds', left % 60);
+    };
+    render();
+    setInterval(render, 1000);
+  }
+</script>
+
+<style>
+  .countdown { visibility: hidden; }
+  .countdown.on { visibility: visible; }
+  .label { margin: 0 0 6px; font-size: 14px; line-height: 20px; font-weight: 700; color: var(--leaf-deep); }
+  .units { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-1); }
+  .unit { display: grid; justify-items: center; padding: 8px 4px; border-radius: var(--radius-sm); background: var(--sage); }
+  .num { font-family: var(--font-display); font-size: 26px; line-height: 1.2; color: var(--forest); font-variant-numeric: tabular-nums; }
+  .word { font-size: 13px; line-height: 18px; color: var(--forest); }
+</style>

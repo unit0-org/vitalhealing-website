@@ -173,21 +173,25 @@ const en: Dict = {
   masterclass: {
     hero: {
       eyebrow: 'Free masterclass · Online',
-      title: 'Energy, calm and good sleep in peri and menopause.',
-      sub: 'I explain why peri and menopause symptoms happen and teach you four simple changes, in food, rest, your relationship with food and calm, so you can start feeling better from the first week.',
+      titleStart: 'Waking up at',
+      titleMark: '3 in the morning',
+      titleEnd: '?',
+      sub: 'Four simple changes to sleep better in peri and menopause.',
+      hostName: 'With Dianeris Posada',
+      hostRole: 'Certified health coach',
       dateLabel: 'Date',
       dateTBA: 'Next date coming soon. Register and I’ll let you know first.',
       dateAt: '{date} at {time}',
       eventTime: '{time} {city} Time',
-      formatLabel: 'Format',
       format: 'Live on Zoom · 45-min class + 15-min Q&A · Free',
+      // Counts down to the CRM's own date, on the masterclass hero.
+      countdown: { label: 'Starts in', days: 'days', hours: 'hours', minutes: 'min', seconds: 'sec' },
     },
     form: {
       title: 'Save your free spot',
       firstName: 'First name',
       lastName: 'Last name',
       email: 'Email',
-      phone: 'Phone',
       submit: 'Save my spot',
       consent: 'By registering you agree to receive emails from Vital Healing about the masterclass. You can unsubscribe at any time.',
       privacy: 'Privacy policy',
@@ -195,11 +199,6 @@ const en: Dict = {
       mailtoBody: 'Hi Dianeris, I would like to save my spot in the free masterclass.',
       fallbackNote: 'Your email app will open with the message ready to send.',
       sending: 'Sending…',
-      smsConsent: 'Text me reminders and updates from Vital Healing. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help.',
-      smsTerms: 'Terms',
-      smsPrivacy: 'Privacy',
-      whatsappConsent: 'Message me on WhatsApp with reminders and updates from Vital Healing. Reply STOP to opt out.',
-      success: 'You’re in. Your spot is saved. Check your email for the link.',
       errors: {
         missing_fields: 'Please fill in every field.',
         invalid_email: 'Please check your email. It looks like it has a typo.',
@@ -208,19 +207,69 @@ const en: Dict = {
         generic: 'Something went wrong. Please try again or email me at {email}.',
       },
     },
-    confirmed: {
-      title: 'Your spot is confirmed.',
-      text: 'Check your email: the link and the masterclass details are on their way.',
-      cta: 'Continue',
+    // After the sign-up, over the confirmation page: one question at a time, all optional.
+    followUp: {
+      saved: 'Spot saved',
+      title: 'Help me prepare your class',
+      progress: 'Question {n} of {total}',
+      close: 'Close',
+      skip: 'Skip',
+      next: 'Continue',
+      phoneTitle: 'What’s your phone number?',
+      phoneHelp: 'Tick a box below if you’d like me to remind you about the class by message.',
+      phone: 'Phone',
+      phoneFormat: 'Numbers only, for example +1 604 555 0100',
+      smsConsent: 'Text me reminders and updates from Vital Healing. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out, HELP for help.',
+      smsTerms: 'Terms',
+      smsPrivacy: 'Privacy',
+      whatsappConsent: 'Message me on WhatsApp with reminders and updates from Vital Healing. Reply STOP to opt out.',
+      questions: [
+        {
+          text: 'What would you like to improve first?',
+          options: ['Sleep better', 'Have more energy', 'Calm the anxiety', 'Cravings', 'Hot flashes', 'Memory and focus'],
+        },
+        {
+          text: 'Which stage are you in?',
+          options: ['Perimenopause', 'Menopause', 'After menopause', 'I’m not sure'],
+        },
+      ],
+      whoTitle: 'Who are you?',
+    },
+    // The CRM's free call, after its offers. The CRM's own words win when the series has them.
+    call: {
+      title: 'Would you like to talk?',
+      pitch: 'Book a free {minutes}-minute call.',
+      pitchPlain: 'Book a free call.',
+      book: 'Book my call',
+      booked: 'Done. Your call is booked.',
+      yes: 'Yes',
+      no: 'No',
+    },
+    ticket: {
+      title: 'Sleep better in peri and menopause',
+      add: 'Add it to your calendar',
+      browser: 'Opens in your browser',
+      work: 'Work or school account',
+      personal: 'Personal account',
+      other: 'Another calendar',
+      file: 'Download an .ics file',
+      calendarTitle: 'Masterclass with Dianeris Posada',
+      calendarNote: 'Your link to join is in your confirmation email.',
     },
     // The page a sign-up ends on.
     confirmedPage: {
+      pill: 'Registration confirmed',
       titleStart: 'Your spot is',
       titleMark: 'saved',
       titleEnd: '.',
-      text: 'I’m so glad you’re coming. Check your email: the link to join is on its way.',
-      spam: 'Can’t find the email? Look in your spam or promotions folder.',
+      sent: 'We emailed you the link to join.',
+      sentTo: 'We sent the link to join to',
+      spam: 'Can’t see it? Look in your spam or promotions folder.',
+      remind: 'Send me reminders by message',
       cta: 'Back to home',
+      saved: 'Done. We saved your answers.',
+      failed: 'We couldn’t save your answers.',
+      retry: 'Try again',
     },
     // The offer after a sign-up. Product, discount and minutes are set up in the CRM (series page).
     offer: {
@@ -229,6 +278,7 @@ const en: Dict = {
       text: 'Only for people who just signed up. The special price lasts as long as the clock.',
       regularLabel: 'Usual price:',
       priceLabel: 'your price:',
+      free: 'Free',
       timerLabel: 'Offer ends in',
       cta: { package: 'Book my session', program: 'Save my seat', course: 'Get the course' },
       skip: 'No, thanks',
@@ -236,7 +286,6 @@ const en: Dict = {
       zoneNote: 'Times in your time zone ({zone}).',
       noTimes: 'There are no open times in the next few weeks. Email Dianeris at {email}.',
       pickCohort: 'Pick your group',
-      continue: 'Continue',
       back: 'Back',
       change: 'Change',
       loading: 'Loading…',
@@ -252,12 +301,12 @@ const en: Dict = {
     problem: {
       title: 'Sound familiar?',
       items: [
-        'You wake up in the early hours and can’t get back to sleep.',
-        'You feel anxious and don’t know where it comes from.',
-        'Cravings win, especially in the afternoon and at night.',
-        'You’re tired even after a full night.',
-        'You lose words and struggle to focus.',
-        'Hot flashes hit at the worst possible moment.',
+        'You wake up in the **early hours** and can’t get back to sleep.',
+        'You feel **anxious** and don’t know where it comes from.',
+        '**Cravings** win, especially in the afternoon and at night.',
+        'You’re **tired** even after a full night.',
+        'You **lose words** and struggle to focus.',
+        '**Hot flashes** hit at the worst possible moment.',
       ],
       closeStart: 'You were told it’s “just your age”.',
       closeMark: 'I disagree',
@@ -589,7 +638,7 @@ const en: Dict = {
 
   privacy: {
     title: 'Privacy policy',
-    updated: 'Last updated: December 11, 2026',
+    updated: 'Last updated: December 23, 2026',
     sections: [
       {
         h: 'Who we are',
@@ -597,7 +646,7 @@ const en: Dict = {
       },
       {
         h: 'What we collect',
-        p: 'The data you give us: for example, your name, email and phone number when you register for the masterclass or book a call. If you tick the box when you register, we also use your phone to send you reminders by text message or WhatsApp. Your language preference is stored in your browser so we remember your choice. If you arrive from an ad or a campaign link, your browser also keeps which ad or link it was for 90 days, and we receive it when you register. We also use a Google tag, explained below.',
+        p: 'The data you give us: for example, your name, email and phone number when you register for the masterclass or book a call. If you tick the box after you register, we also use your phone to send you reminders by text message or WhatsApp. After you register you can tell us what you want to improve and which stage you are in. It’s optional, and we use it to prepare the class and get to know you. Your language preference is stored in your browser so we remember your choice. If you arrive from an ad or a campaign link, your browser also keeps which ad or link it was for 90 days, and we receive it when you register. We also use a Google tag, explained below.',
       },
       {
         h: 'How we use it',

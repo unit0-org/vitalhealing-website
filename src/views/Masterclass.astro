@@ -8,24 +8,40 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const d = t(lang);
 const m = d.masterclass;
+// The client result on the first screen: the one about sleep and energy.
+const proof = d.stories[0];
+// Copy may mark key words with **double asterisks**; they render in bold (as on the home cards).
+const boldParts = (text: string) => text.split(/\*\*(.+?)\*\*/g);
 ---
-<Base lang={lang} route="masterclass" title={d.meta.masterclass.title} description={d.meta.masterclass.description}>
+<Base lang={lang} route="masterclass" title={d.meta.masterclass.title} description={d.meta.masterclass.description} bareHeader>
   <!-- Hero + form -->
   <section class="hero section--forest">
     <div class="container hero-grid">
-      <div>
+      <div class="hero-copy">
         <span class="eyebrow eyebrow--leaf">{m.hero.eyebrow}</span>
-        <h1>{m.hero.title}</h1>
+        <h1>{m.hero.titleStart} <mark class="mark">{m.hero.titleMark}</mark>{m.hero.titleEnd}</h1>
         <p class="lede">{m.hero.sub}</p>
-        <dl class="facts">
-          <div>
-            <dt>{m.hero.dateLabel}</dt>
-            <dd><MasterclassWhen lang={lang} /></dd>
-          </div>
-          <div><dt>{m.hero.formatLabel}</dt><dd>{m.hero.format}</dd></div>
-        </dl>
+        <div class="host-row">
+          <img src="/images/dianeris-hero.webp" alt={d.home.hero.photoAlt} width="864" height="1080" fetchpriority="high" />
+          <p><strong>{m.hero.hostName}</strong><span>{m.hero.hostRole}</span></p>
+        </div>
       </div>
       <RegisterForm lang={lang} />
+      <div class="hero-more"><MasterclassWhen lang={lang} /></div>
+    </div>
+  </section>
+
+  <!-- One client result and the format, right under the first screen -->
+  <section class="proof-band">
+    <div class="container proof-row">
+      <figure class="proof">
+        <img src="/images/clients/dulce-lopez.webp" alt="" width="64" height="64" loading="lazy" />
+        <div>
+          <blockquote>“{proof.result}.”</blockquote>
+          <figcaption>{proof.name} · {proof.detail}</figcaption>
+        </div>
+      </figure>
+      <p>{m.hero.format}</p>
     </div>
   </section>
 
@@ -34,7 +50,7 @@ const m = d.masterclass;
     <div class="container narrow">
       <h2>{m.problem.title}</h2>
       <ul class="checks">
-        {m.problem.items.map((i) => <li>{i}</li>)}
+        {m.problem.items.map((i) => <li>{boldParts(i).map((part, n) => (n % 2 ? <strong>{part}</strong> : part))}</li>)}
       </ul>
       <p class="close">{m.problem.closeStart} <mark class="mark">{m.problem.closeMark}</mark>{m.problem.closeEnd}</p>
     </div>
@@ -131,13 +147,24 @@ const m = d.masterclass;
 <style>
   /* First fold: copy + form fit the screen under the 74px header; sizes follow the viewport height */
   .hero { min-height: calc(100svh - 74px); display: flex; align-items: center; padding-block: clamp(24px, 4vh, 56px); }
-  .hero-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: clamp(32px, 6vw, 80px); align-items: center; }
+  .hero-grid { display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: auto auto; column-gap: clamp(32px, 6vw, 80px); row-gap: clamp(16px, 3vh, 28px); }
+  .hero-copy { align-self: end; }
+  .hero-more { align-self: start; font-size: 19px; color: var(--white); }
+  .hero-grid > :global(.register) { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
   .hero h1 { font-size: clamp(34px, min(4.6vw, 6.6vh), 58px); margin-bottom: clamp(12px, 2.4vh, 24px); }
   .hero .lede { color: var(--on-forest); font-size: clamp(17px, 2.5vh, 21px); line-height: 1.5; margin-bottom: 0; max-width: 34em; }
-  .facts { margin: clamp(16px, 3vh, 32px) 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-  .facts div { border-left: 0; padding-top: var(--space-2); border-top: 2px solid rgba(255, 255, 255, 0.25); }
-  .facts dt { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--leaf); }
-  .facts dd { margin: 4px 0 0; font-size: 18px; color: var(--white); }
+  .host-row { display: flex; align-items: center; gap: var(--space-2); margin-top: clamp(14px, 2.6vh, 24px); }
+  .host-row img { flex: none; width: 88px; height: 88px; border-radius: 50%; object-fit: cover; object-position: center top; }
+  .host-row p { margin: 0; line-height: 1.4; }
+  .host-row strong { display: block; font-size: 19px; color: var(--white); }
+  .host-row span { font-size: 16px; color: var(--sage); }
+  .proof-band { background: var(--sage); padding-block: 24px; }
+  .proof-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+  .proof-row > p { margin: 0; font-size: 16px; line-height: 24px; color: var(--forest); }
+  .proof { display: flex; align-items: center; gap: 14px; margin: 0; }
+  .proof img { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+  .proof blockquote { margin: 0; font-family: var(--font-display); font-size: 19px; line-height: 1.35; color: var(--forest); }
+  .proof figcaption { font-size: 15px; line-height: 1.4; color: var(--forest); }
 
   .checks, .leaves { list-style: none; padding: 0; margin: var(--space-3) 0; display: grid; gap: var(--space-2); }
   .checks li, .leaves li { position: relative; padding-left: 40px; font-size: 19px; line-height: 29px; color: var(--forest); }
@@ -177,8 +204,11 @@ const m = d.masterclass;
 
   @media (max-width: 900px) {
     .hero { min-height: 0; }
-    .facts { grid-template-columns: 1fr; gap: var(--space-2); }
-    .hero-grid, .host { grid-template-columns: 1fr; }
+      .hero-grid, .host { grid-template-columns: 1fr; }
+    /* Phone: headline and host, then the form, then the details. */
+    .hero-grid { grid-template-rows: none; row-gap: 24px; }
+    .hero-grid > :global(.register) { grid-column: 1; grid-row: auto; }
+    .host-row img { width: 72px; height: 72px; }
     .learn, .peri { grid-template-columns: 1fr; }
     .host img { max-width: 320px; }
   }

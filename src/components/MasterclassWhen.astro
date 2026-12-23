@@ -44,6 +44,8 @@ const eventLine = next ? formatEventTime(next, h) : null;
     const event = el.querySelector<HTMLElement>('.when-event')!;
 
     const show = (next: NextEvent | null) => {
+      // MasterclassCountdown reads the date from here.
+      el.dataset.start = next?.start ?? '';
       if (!next) {
         local.textContent = tba;
         event.hidden = true;

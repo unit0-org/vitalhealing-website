@@ -4,6 +4,7 @@
 
 export interface NextEvent {
   start: string; // ISO with the event's own offset, e.g. 2026-12-17T17:00:00-07:00
+  end?: string; // same form; the feed always sends it, the fallback in config has none
   timezone: string; // IANA zone, e.g. America/Vancouver
 }
 

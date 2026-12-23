@@ -136,3 +136,8 @@ p { margin: 0 0 var(--space-2); text-wrap: pretty; }
   .mark::after { content: ''; position: absolute; left: -2%; right: -2%; bottom: -0.04em; height: 0.24em; background: var(--leaf);
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M3 9.5C40 4 90 2.5 130 4.5c25 1.2 45 3 67 6' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
             mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M3 9.5C40 4 90 2.5 130 4.5c25 1.2 45 3 67 6' fill='none' stroke='black' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+
+/* A small "it's done" label with a tick (masterclass confirmation). */
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 6px; border-radius: var(--radius-sm); background: var(--sage); color: var(--forest); font-size: 14px; line-height: 22px; font-weight: 700; }
+.pill-tick { position: relative; width: 20px; height: 20px; border-radius: 50%; background: var(--forest); }
+.pill-tick::after { content: ''; position: absolute; left: 7px; top: 4px; width: 4px; height: 8px; border: solid var(--white); border-width: 0 2px 2px 0; transform: rotate(45deg); }

@@ -1,7 +1,8 @@
 ---
 import { t, path, routes, otherLang, type Lang, type RouteKey } from '../i18n';
-interface Props { lang: Lang; route: RouteKey }
-const { lang, route } = Astro.props;
+// `bare`: logo and language switch only, for a page with one job (the masterclass sign-up).
+interface Props { lang: Lang; route: RouteKey; bare?: boolean }
+const { lang, route, bare = false } = Astro.props;
 const d = t(lang);
 const alt = otherLang(lang);
 const links: { key: RouteKey; label: string }[] = [
@@ -10,26 +11,26 @@ const links: { key: RouteKey; label: string }[] = [
   { key: 'about', label: d.nav.about },
 ];
 ---
-<header class="header">
+<header class:list={["header", { bare }]}>
   <div class="container bar">
     <a class="brand" href={path('home', lang)} aria-label="Vital Healing">
       <img src="/brand/leaf-mark.png" alt="" width="26" height="32" />
       <span class="wordmark">Vital Healing</span>
     </a>
 
-    <button class="toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+    {!bare && <button class="toggle" type="button" aria-expanded="false" aria-controls="site-nav">
       <span class="visually-hidden">{d.nav.menu}</span>
       <span class="bars" aria-hidden="true"></span>
-    </button>
+    </button>}
 
     <nav id="site-nav" class="nav" aria-label={d.nav.menu}>
-      <ul>
+      {!bare && <ul>
         {links.map((l) => (
           <li>
             <a href={path(l.key, lang)} aria-current={l.key === route ? 'page' : undefined}>{l.label}</a>
           </li>
         ))}
-      </ul>
+      </ul>}
       <a class="lang" href={routes[route][alt]} hreflang={alt} data-set-lang={alt} title={d.switchTo}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
         <span aria-hidden="true">{d.langShort}</span>
@@ -76,5 +77,8 @@ const links: { key: RouteKey; label: string }[] = [
     .nav ul { flex-direction: column; gap: 0; }
     .nav ul a { display: block; padding-block: 12px; font-size: 18px; border-bottom: 1px solid var(--line); }
     .lang { align-self: flex-start; }
+    /* No menu to open: the language switch stays in the bar. */
+    .bare .nav { display: flex; position: static; padding: 0; border: 0; background: none; }
+    .bare .lang { align-self: center; }
   }
 </style>
