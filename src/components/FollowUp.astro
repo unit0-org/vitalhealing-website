@@ -19,6 +19,8 @@ const source = es.masterclass.followUp.questions;
 <!-- Not a <form>: Google's tag counts form submissions, and this isn't a sign-up. -->
 <dialog class="modal follow" id="vh-follow" aria-labelledby="vh-follow-title" data-lang={lang} data-progress={u.progress}>
   <button class="x" type="button" data-close aria-label={u.close}><span aria-hidden="true">×</span></button>
+  <!-- Whose form this is: the carriers refuse a text consent shown without the business's name and logo. -->
+  <p class="from"><img src="/brand/leaf-mark.png" alt="" width="20" height="25" />Vital Healing</p>
   <span class="pill"><span class="pill-tick" aria-hidden="true"></span>{u.saved}</span>
   <h2 id="vh-follow-title">{u.title}</h2>
   <div class="bar" aria-hidden="true"><span data-bar></span></div>
@@ -179,6 +181,7 @@ const source = es.masterclass.followUp.questions;
   .follow { --modal-w: min(94vw, 560px); padding-top: var(--space-3); text-align: left; }
   .follow .x { float: right; width: 44px; height: 44px; margin: -12px -14px 0 0; border: 0; background: none; font: 400 30px/1 var(--font-sans); color: var(--slate); cursor: pointer; }
   .follow .x:hover { color: var(--forest); }
+  .follow .from { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0 0 var(--space-2); font: 400 18px/1.4 var(--font-display); color: var(--forest); }
   .follow h2 { font-size: clamp(24px, 5vw, 30px); margin: 12px 0 var(--space-2); }
   .follow h3 { font-size: 20px; margin: 0 0 var(--space-1); }
   .follow .bar { height: 6px; border-radius: 3px; background: var(--sage); overflow: hidden; }
